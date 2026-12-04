@@ -4,6 +4,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+## [1.1.0] - 2026-12-04
+
 ### Adicionado
 - Criar assunto a partir de um livro em PDF (com texto selecionável) ou EPUB. A página lê o arquivo no navegador, divide pelo sumário (ou em blocos de 20 páginas, se não houver sumário), a IA resume cada parte e monta o roadmap ligado aos capítulos e páginas de origem.
 - Escolha de capítulos na importação: um, vários ou todos (botões Todos/Nenhum, com estimativa de páginas, chamadas e tempo).
