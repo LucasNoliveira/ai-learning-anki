@@ -5,6 +5,7 @@ Registre aqui toda mudança na estrutura do banco: o que mudou, por quê e como 
 ## 1.1.0: livros
 - Nova coleção `chunks`. Campos opcionais novos em `subjects` (`focus`, `source` com `sections`/`imported`/`fp`, `toc`, `import`), `items` (`sources`) e `exercises` (`material`, `fonte`).
 - Livros de referência: `items.refs`, `items.origin`, `items.why`, `toc[].role` e `chunks.role`.
+- Nova coleção `resources` (materiais recomendados).
 - Só adiciona campos: dados existentes continuam válidos sem conversão.
 
 ## 1.0.0 (2026-12-04): cronômetro de tempo ativo

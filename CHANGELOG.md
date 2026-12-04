@@ -10,6 +10,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - "Adicionar capítulos" na página do assunto: reenvie o livro e importe os próximos capítulos; os já importados aparecem marcados. A IA cria só os itens novos, que podem depender dos itens existentes. Também aceita outro livro como material complementar.
 - **Livros de referência** em qualquer assunto (inclusive os criados por objetivo): o livro vira material de apoio, o roadmap não muda. A IA liga cada item a até 2 capítulos relevantes e os exercícios usam esses trechos como contexto, boas práticas e exemplos, sem perder o foco do item. A IA também pode sugerir até 8 itens novos que o livro cobre e que fazem sentido para o objetivo, marcados como "sugerido pelo livro" e com o motivo.
 - Seção "Livros de referência" na página do assunto, com o que cada livro apoia e a opção de remover o livro (apaga os trechos e desfaz as ligações).
+- **Materiais recomendados** por assunto, na nova aba "Materiais": a página busca na web pelo conector Exa (documentação oficial, artigos, vídeos, livros bem avaliados, cursos e prática interativa), e a IA escolhe os melhores e explica por que cada um vale a pena e em quais itens ajuda. Só entram links que apareceram na busca. Sem o Exa, a IA sugere materiais consagrados sem link direto (marcados como "sugestão sem busca", com links de pesquisa).
+- Cada material pode ser salvo, marcado como visto ou descartado (descartados não voltam em novas buscas). Em livros, há o atalho "Já tenho este livro: usar como referência".
+- "Materiais sobre este item" no menu de cada item, e a sugestão "Quer reforçar…?" na tela de resultado quando a nota de um item fica em 3 ou menos.
+- Página do assunto organizada em abas: Roadmap, Materiais e Livros de referência.
 - Importação retomável: se parar (limite de uso, aba fechada), continua de onde estava pela página do assunto.
 - Campo "Foco" opcional ao importar um livro.
 - Exercícios e correções de itens vindos de livro usam trechos do próprio capítulo; o exercício mostra "Baseado em: livro, capítulo, páginas".

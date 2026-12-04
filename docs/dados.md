@@ -70,6 +70,23 @@ Partes de um livro importado, com até ~80 mil caracteres cada (um ou mais capí
 
 Não assine `chunks` com `onSnapshot`: são documentos grandes. Leia sob demanda.
 
+### `resources/<id>`
+Materiais recomendados. `id` = hash do assunto com a URL (ou com o título, se não houver URL).
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| subject | string | |
+| url | string | vazio em sugestões sem busca |
+| title, author, domain | string | |
+| type | `documentacao` \| `artigo` \| `video` \| `livro` \| `curso` \| `pratica` \| `outro` | |
+| level | string | iniciante, intermediário, avançado |
+| why | string | por que vale a pena |
+| items | string[] | itens do roadmap que o material ajuda |
+| verified | boolean | `true` = a URL veio de uma busca real |
+| search | string | termos para links de pesquisa (sugestões sem busca) |
+| status | `novo` \| `salvo` \| `visto` \| `descartado` | |
+| created | ISO | |
+
 ### `meta/sobre`
 Resumo destas regras para o Claude seguir quando o pedido vem pelo chat.
 
