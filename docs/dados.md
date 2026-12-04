@@ -57,6 +57,9 @@ Banco de documentos do artefato. Regras de acesso: leitura para nível `admin` o
 | correta, feedback, resposta_sugerida, gradedAt | | |
 | material | string? | trechos de livro usados (até 20 mil caracteres), marcados como FONTE ou APOIO; enviados também na correção |
 | fonte | string? | rótulo "livro: capítulo · p. x–y" |
+| instructions | string? | pedido do aluno só para este exercício (via assistente) |
+| hints | string[]? | dicas pedidas durante o exercício |
+| qa | array? | dúvidas sobre a correção: `[{q, a}]` (até 12) |
 
 ### `chunks/<subjectId>--c<n>`
 Partes de um livro importado, com até ~80 mil caracteres cada (um ou mais capítulos; capítulo grande vira "parte 1, 2…").
@@ -99,6 +102,7 @@ Resumo destas regras para o Claude seguir quando o pedido vem pelo chat.
 - `q ≥ 4` e achou difícil: −1
 - `q ≥ 4`, levou mais que o dobro do tempo esperado e a nota ainda está ≥ 4: −1
 - `q = 4`, achou fácil e terminou dentro do tempo: vira 5
+- `q ≥ 4`, usou dica e a nota ainda está ≥ 4: −1
 - se `q ≥ 3`, a nota final nunca fica abaixo de 3
 
 **Agendamento** (nota final `g`):

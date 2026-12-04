@@ -3,7 +3,7 @@
 Registre aqui toda mudança na estrutura do banco: o que mudou, por quê e como os dados antigos foram convertidos. Sempre faça um backup em `backups/` antes.
 
 ## 1.2.0: assistente e preferências
-- Novo campo opcional `subjects.prefs`. Nada a converter.
+- Novos campos opcionais: `subjects.prefs`, `exercises.instructions`, `exercises.hints`, `exercises.qa`. Nada a converter.
 
 ## 1.1.0: livros
 - Nova coleção `chunks`. Campos opcionais novos em `subjects` (`focus`, `source` com `sections`/`imported`/`fp`, `toc`, `import`), `items` (`sources`) e `exercises` (`material`, `fonte`).

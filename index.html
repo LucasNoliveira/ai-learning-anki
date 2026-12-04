@@ -132,7 +132,12 @@ details.h pre{background:var(--soft);padding:12px;border-radius:8px;font-size:14
 .abtn{min-height:38px;padding:0 12px;font-size:14px;background:transparent;color:var(--ink);border-color:var(--line);white-space:nowrap}.abtn kbd{font:500 11px Inter,sans-serif;color:var(--mut);margin-left:6px}
 .prefsline{margin:10px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;max-width:80ch}.prefsline button{min-height:30px;padding:0 8px}
 .prefs{display:grid;gap:8px;margin:12px 0 0;max-width:72ch}.prefs textarea{min-height:80px;padding:10px 12px;line-height:1.45}
-.mdbar{display:flex;gap:8px;flex-wrap:wrap}.dgms{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto}.dgm svg{max-width:100%;height:auto}
+.mdbar{display:flex;gap:8px;flex-wrap:wrap}
+.abar{margin:0 0 18px;padding:14px 16px}.abar .ain input{flex:1;min-height:44px}.abar .achips{margin-top:8px}
+.hint{background:light-dark(#fff7e0,#2b2412);border:1px solid var(--mid);border-radius:8px;padding:10px 12px;font-size:14px;white-space:pre-wrap}.hint b{margin-right:4px}
+#hints{display:grid;gap:8px}#hints:empty{display:none}
+.qa{margin-top:18px;display:grid;gap:8px}.qa .bub{max-width:100%}
+.itag{font-size:13px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:0 0 14px}.dgms{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto}.dgm svg{max-width:100%;height:auto}
 @media(max-width:560px){.abtn kbd{display:none}}
 .stabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:22px 0 18px;overflow-x:auto}
 .stabs button{background:transparent;color:var(--mut);border:0;border-bottom:2px solid transparent;border-radius:0;min-height:44px;padding:0 14px;font-weight:500}
@@ -213,6 +218,7 @@ function finalGrade(q,ex){
   if(q>=4&&ex.perceived==='dificil'){g--;why.push('achou difícil −1')}
   if(q>=4&&ex.secs>2*exp&&g>=4){g--;why.push('mais que o dobro do tempo esperado −1')}
   if(q===4&&ex.perceived==='facil'&&ex.secs<=exp){g=5;why.push('fácil e no tempo +1')}
+  if(q>=4&&(ex.hints||[]).length&&g>=4){g--;why.push('usou dica −1')}
   if(q>=3)g=Math.max(3,g);return {g,why};
 }
 function schedule(t,g){
@@ -258,7 +264,7 @@ function render(){
   else if(r==='historico')app.innerHTML=pgHist();
   else app.innerHTML=pgHome();
 }
-function soft(){const a=document.activeElement;if(a&&(a.id==='matFocus'||a.id==='pfv'))return;if(a&&a.id==='asIn'&&!a.closest('#asModal')){const s0=a.selectionStart,s1=a.selectionEnd;render();const n=document.querySelector('#asIn');if(n&&!n.disabled){n.focus();try{n.setSelectionRange(s0,s1)}catch(e){}}return}if(route()==='exercicio'){renderEx($('#app'));return}if(a&&a.closest&&a.closest('form'))return;if(document.querySelector('details.menu[open]'))return;render()}
+function soft(){const a=document.activeElement;if(a&&(a.id==='matFocus'||a.id==='pfv'||a.id==='abarIn'||a.id==='qaIn'))return;if(a&&a.id==='asIn'&&!a.closest('#asModal')){const s0=a.selectionStart,s1=a.selectionEnd;render();const n=document.querySelector('#asIn');if(n&&!n.disabled){n.focus();try{n.setSelectionRange(s0,s1)}catch(e){}}return}if(route()==='exercicio'){renderEx($('#app'));return}if(a&&a.closest&&a.closest('form')&&!a.closest('#asModal'))return;if(document.querySelector('details.menu[open]'))return;render()}
 
 /* ---------- páginas ---------- */
 function pgHome(){
@@ -338,7 +344,7 @@ function pgSubject(s){
     '<details class="menu"><summary aria-label="Mais ações">···</summary><div class="pop">'+(i.status==='novo'?'<button data-know="'+esc(i.id)+'">'+(arm.has('k'+i.id)?'Confirmar: já sei':'Já sei, pular para revisão')+'</button>':'')+'<button data-mitem="'+esc(i.id)+'">Materiais sobre este item</button><button class="danger" data-deli="'+esc(i.id)+'">'+(arm.has('d'+i.id)?'Confirmar remoção':'Remover item')+'</button></div></details></div></div>'};
   const tab=subTab[s.id]||'roadmap';
   return '<div class="page"><div class="crumb"><a href="#assuntos">Assuntos</a> / '+esc(s.name)+'</div>'+
-  '<div class="ph"><div><h1>'+esc(s.name)+'</h1><p class="mut" style="margin:8px 0 0;max-width:72ch">'+esc(s.goal)+'</p>'+srcLine+prefsLine(s)+'</div>'+delMenu+'</div>'+(imping?importCard(s):'')+
+  '<div class="ph"><div><h1>'+esc(s.name)+'</h1><p class="mut" style="margin:8px 0 0;max-width:72ch">'+esc(s.goal)+'</p>'+srcLine+prefsLine(s)+'</div>'+delMenu+'</div>'+(imping?importCard(s):'')+asstBar(s)+
   '<div class="stats"><div class="stat"><b style="color:var(--ok)">'+c.rev+'</b><span>dominados</span></div><div class="stat"><b style="color:var(--mid)">'+c.learn+'</b><span>aprendendo</span></div><div class="stat"><b>'+(c.n-c.rev-c.learn)+'</b><span>a começar</span></div></div>'+barHTML(c)+subTabs(s)+(tab!=='roadmap'?(tab==='mat'?pgMaterials(s):refSection(s,imping))+'</div>':
   (ex?'<p class="msg">Há um exercício em andamento. <a href="#exercicio">Continue ou descarte</a> antes de começar outro.</p>':'')+
   '<div class="acts"><button data-rev="'+esc(s.id)+'"'+(due.length&&!ex?'':' disabled')+'>'+(due.length?'Revisar '+plural(due.length,'item','itens'):'Nada para revisar hoje')+'</button><button class="sec" '+(nx&&!ex?'data-learn="'+esc(nx.id)+'"':'disabled')+'>'+(nx?'Continuar: '+esc(nx.name):'Tudo em revisão')+'</button><button class="sec" data-anl="'+esc(s.id)+'"'+(sample&&list.length&&!busy?'':' disabled')+'>'+(busy==='anl'?'Analisando…':'Analisar meu progresso')+'</button></div>'+
@@ -380,8 +386,8 @@ function renderEx(app){
   const draft=(()=>{try{return localStorage.getItem('est-'+ex.id)}catch(e){return null}})()??ex.draft??'';
   const head=exitHTML('Sair')+'<div class="fxt"><b>'+esc(ex.titulo||'Exercício')+'</b><span>'+esc(s?.name||'')+' · '+(ex.mode==='learn'?'Aprendizado':'Revisão')+' · ~'+esc(ex.minutos_esperados||'?')+' min</span></div><span class="timer" id="tm" title="Tempo ativo no exercício">0:00</span>'+
     '<details class="menu"><summary aria-label="Mais opções">···</summary><div class="pop"><button class="danger" data-drop>'+(arm.has('drop')?'Confirmar descarte':'Descartar exercício')+'</button></div></details>';
-  const body='<div class="fxb"><div class="card prob"><div class="tags"><span class="tag mode">'+(ex.mode==='learn'?'Aprendizado':'Revisão')+'</span>'+exItems(ex).map(id=>'<span class="tag">'+esc(itm(id)?.name||id)+'</span>').join('')+'</div><h2>'+esc(ex.titulo||'Exercício')+'</h2><p class="prompt">'+esc(ex.enunciado)+'</p>'+(ex.fonte?'<p class="src">Baseado em: '+esc(ex.fonte)+'</p>':'')+(hasSQL?'<div id="tbls"><p class="mut small">Carregando tabelas…</p></div>':'')+'</div>'+
-    '<div class="ans"><textarea id="ed" class="code" spellcheck="false" aria-label="Sua resposta" placeholder="'+(hasSQL?'Escreva sua query. Ctrl+Enter executa.':'Escreva sua resposta: texto, código, comandos ou o desenho do sistema em tópicos.')+'"'+(pend&&!grading?'':' readonly')+'></textarea>'+(hasSQL&&pend?'<div><button class="sec" data-run>Executar query</button></div>':'')+'<div class="mdbar">'+(pend&&!grading?'<button type="button" class="sm ghost" data-insmd>Inserir diagrama</button>':'')+'</div><div id="dgm" class="dgms" hidden></div><div id="out"></div>'+
+  const body='<div class="fxb"><div class="card prob"><div class="tags"><span class="tag mode">'+(ex.mode==='learn'?'Aprendizado':'Revisão')+'</span>'+exItems(ex).map(id=>'<span class="tag">'+esc(itm(id)?.name||id)+'</span>').join('')+'</div><h2>'+esc(ex.titulo||'Exercício')+'</h2>'+(ex.instructions?'<p class="itag">Pedido: '+esc(ex.instructions)+'</p>':'')+'<p class="prompt">'+esc(ex.enunciado)+'</p>'+(ex.fonte?'<p class="src">Baseado em: '+esc(ex.fonte)+'</p>':'')+(hasSQL?'<div id="tbls"><p class="mut small">Carregando tabelas…</p></div>':'')+'</div>'+
+    '<div class="ans"><textarea id="ed" class="code" spellcheck="false" aria-label="Sua resposta" placeholder="'+(hasSQL?'Escreva sua query. Ctrl+Enter executa.':'Escreva sua resposta: texto, código, comandos ou o desenho do sistema em tópicos.')+'"'+(pend&&!grading?'':' readonly')+'></textarea>'+(hasSQL&&pend?'<div><button class="sec" data-run>Executar query</button></div>':'')+'<div class="mdbar">'+(pend&&!grading?'<button type="button" class="sm ghost" data-insmd>Inserir diagrama</button><button type="button" class="sm ghost" data-hint'+(sample?'':' disabled')+'>'+((ex.hints||[]).length?'Pedir outra dica':'Pedir dica')+'</button>':'')+'</div><div id="hints">'+hintsHTML(ex)+'</div><div id="dgm" class="dgms" hidden></div><div id="out"></div>'+
     (!pend||grading?'<div class="card empty" style="padding:24px">'+(grading?'<div class="spin"></div><h2 style="font-size:20px">Corrigindo…</h2><p class="mut small" style="margin:0">A IA está avaliando cada item.</p>':'<h2 style="font-size:20px">Resposta enviada</h2><p class="mut small">A correção não terminou.</p><button data-grade'+(sample?'':' disabled')+'>Corrigir agora</button>'+(sample?'':'<p class="mut small">Ou peça no chat: “corrige meu exercício pendente”.</p>'))+'</div>':'')+'</div></div>';
   const foot=pend&&!grading?'<span class="small mut">Como foi?</span><span class="seg" role="group" aria-label="Como foi">'+[['facil','Fácil'],['ok','Ok'],['dificil','Difícil']].map(([v,l])=>'<button data-p="'+v+'" aria-pressed="'+(perceived===v)+'">'+l+'</button>').join('')+'</span><button data-send>Enviar para correção</button>':'';
   app.innerHTML=shell(head,body,foot);
@@ -400,7 +406,7 @@ function renderResult(app,e){
   '<div class="card grades">'+ids.map(id=>{const c=ch[id]||{};const info=c.promoted?'Dominado! Entra em revisão amanhã.':c.mastery!=null?'Domínio estimado '+c.mastery+'%. Continua aprendendo.':'Próxima revisão em '+plural(c.interval??0,'dia','dias')+' ('+fmtD(c.due)+').';
     return '<div class="gr"><div><b>'+esc(itm(id)?.name||id)+'</b><div class="mut small">'+esc(info)+(c.why?.length?' Nota da IA '+esc(ag[id])+', ajustada: '+esc(c.why.join(', '))+'.':'')+'</div></div><span class="score" style="color:'+gradeColor(+fg[id])+'">'+esc(fg[id]??'–')+'</span></div>'}).join('')+'</div>'+
   (()=>{const low=ids.filter(id=>(+fg[id])<=3&&itm(id));return low.length?'<div class="card hint2"><b>Quer reforçar '+esc(itm(low[0]).name)+'?</b><p class="mut small" style="margin:4px 0 10px">Veja artigos, vídeos e livros recomendados sobre este item.</p><button class="sm sec" data-mitem="'+esc(low[0])+'" data-goto="1">Ver materiais</button></div>':''})()+
-  '<div class="card"><h2 style="font-size:20px;margin-bottom:8px">Correção</h2><p class="prompt" style="margin:0">'+esc(e.feedback)+'</p>'+((e.resposta_sugerida||e.solucao_sugerida)?'<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Ver resposta sugerida</summary><pre style="white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:8px;font-size:14px">'+esc(e.resposta_sugerida||e.solucao_sugerida)+'</pre><div id="dgSug" class="dgms" hidden></div></details>':'')+'<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Ver sua resposta</summary><pre style="white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:8px;font-size:14px">'+esc(e.solution)+'</pre><div id="dgMine" class="dgms" hidden></div></details></div></div>',
+  '<div class="card"><h2 style="font-size:20px;margin-bottom:8px">Correção</h2><p class="prompt" style="margin:0">'+esc(e.feedback)+'</p>'+((e.resposta_sugerida||e.solucao_sugerida)?'<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Ver resposta sugerida</summary><pre style="white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:8px;font-size:14px">'+esc(e.resposta_sugerida||e.solucao_sugerida)+'</pre><div id="dgSug" class="dgms" hidden></div></details>':'')+'<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Ver sua resposta</summary><pre style="white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:8px;font-size:14px">'+esc(e.solution)+'</pre><div id="dgMine" class="dgms" hidden></div></details></div>'+qaCard(e)+'</div>',
   (nx?'<span class="small mut">'+esc(nx.label)+'</span><button data-next>'+esc(nx.btn)+'</button>':'')+'<button class="sec" data-exit>Voltar para '+esc(s?.name||'o início')+'</button>');
   renderDiagrams($('#dgSug'),e.resposta_sugerida||e.solucao_sugerida);renderDiagrams($('#dgMine'),e.solution);
 }
@@ -792,7 +798,9 @@ function asstRules(){
   'Como a plataforma funciona: cada assunto tem um roadmap de itens; cada item passa pela fase "aprendendo" (exercícios progressivos) e depois "em revisão" (repetição espaçada). Cada assunto pode ter preferências de exercício (prefs), livros (de origem ou de referência) e materiais recomendados.\n'+
   'Regras:\n- Aja usando as ferramentas. Nunca diga que fez algo que nenhuma ferramenta fez.\n- Se o pedido for claro, faça sem pedir confirmação. Pergunte só se faltar algo essencial que não dá para inferir (por exemplo, qual assunto, quando há vários parecidos).\n'+
   '- Ao criar um assunto: escreva um objetivo concreto a partir do pedido; escolha o nível (padrão "iniciante" se nada indicar); transforme tudo o que o aluno disser sobre COMO quer os exercícios em "prefs", escrito como instrução clara para quem gera exercícios.\n'+
-  '- Não existe ferramenta para apagar. Se o aluno quiser apagar algo, explique que é pelo menu ··· do assunto ou do item.\n- Para usar um livro (PDF ou EPUB), chame request_book: o aluno precisa escolher o arquivo.\n'+
+  '- Mudanças permanentes no jeito dos exercícios vão em prefs (update_subject). Ao ACRESCENTAR uma preferência, leia as atuais com get_subject e grave a junção, sem perder o que já existia. Pedidos só para o próximo exercício vão em start_exercise.instructions, sem mexer em prefs.\n'+
+  '- Remover itens, marcar como já sabido ou recomeçar itens mexe no progresso: use propose_changes, que mostra um botão para o aluno confirmar. Nunca diga que já removeu.\n- Não existe ferramenta para apagar um assunto inteiro; explique que é pelo menu ··· do assunto.\n'+
+  '- Para explicar um conceito, use read_material quando o item tiver livro ligado, e baseie a explicação nele. Para entender onde o aluno erra, use get_history.\n- Para usar um livro (PDF ou EPUB), chame request_book: o aluno precisa escolher o arquivo.\n'+
   '- Para começar um exercício, chame start_exercise; ele abre quando você terminar de responder.\n'+
   '- Responda em português, curto e direto: o que foi feito e um próximo passo útil. Texto simples, sem tabelas nem títulos.\n'+
   '\nHoje é '+today()+'. Assuntos do aluno: '+(subjects.map(s=>s.id+' = '+s.name).join('; ')||'nenhum')+'.'+(c?' O aluno está agora na página do assunto '+c.id+' ('+c.name+'); "este assunto" se refere a ele.':'');
@@ -821,12 +829,24 @@ function asstTools(){
         asst.actions.push({label:'Ver roadmap',nav:'a-'+sid,tab:'roadmap'});return {criados:ids}}),
     T('due_today','Lista o que vence hoje para revisão, por assunto, e o próximo item para aprender em cada assunto.',{},[],()=>'Vendo o que vence hoje',
       async()=>subjects.map(s=>({subject_id:s.id,nome:s.name,vencidos:dueOf(s.id).map(x=>x.name),proximo_para_aprender:nextLearn(s.id)?.name||null}))),
-    T('start_exercise','Agenda um exercício para abrir quando você terminar de responder. mode "review" usa itens vencidos (ou item_id); "learn" estuda item_id ou o próximo item do roadmap.',{subject_id:S,mode:{type:'string',enum:['review','learn']},item_id:{type:'string'}},['subject_id','mode'],i=>'Preparando um exercício',
+    T('start_exercise','Agenda um exercício para abrir quando você terminar de responder. mode "review" usa itens vencidos (ou item_id); "learn" estuda item_id ou o próximo item do roadmap. instructions: pedido do aluno só para este exercício (ex.: "estilo entrevista", "com cenário de e-commerce").',{subject_id:S,mode:{type:'string',enum:['review','learn']},item_id:{type:'string'},instructions:{type:'string'}},['subject_id','mode'],i=>'Preparando um exercício',
       async i=>{const sid=reqSid(i.subject_id);if(current())throw new Error('Já existe um exercício em andamento; o aluno precisa terminar ou descartar.');
         let ids;if(i.item_id){if(!itm(String(i.item_id)))throw new Error('Item não encontrado.');ids=[String(i.item_id)]}
         else if(i.mode==='review'){ids=dueOf(sid).slice(0,3).map(x=>x.id);if(!ids.length)throw new Error('Nada vence hoje neste assunto.')}
         else{const n=nextLearn(sid);if(!n)throw new Error('Todos os itens já estão em revisão.');ids=[n.id]}
-        const mode=i.mode==='learn'?'learn':'review';asst.after=()=>generate(sid,mode,ids);return {agendado:true,itens:ids.map(x=>itm(x)?.name)}}),
+        const mode=i.mode==='learn'?'learn':'review',extra=String(i.instructions||'').trim().slice(0,600);asst.after=()=>generate(sid,mode,ids,extra);return {agendado:true,itens:ids.map(x=>itm(x)?.name),instrucoes:extra}}),
+    T('update_items','Edita itens existentes do roadmap (nome, descrição ou módulo) sem mexer no progresso.',{subject_id:S,items:{type:'array',items:{type:'object',properties:{item_id:{type:'string'},name:{type:'string'},description:{type:'string'},module:{type:'string'}},required:['item_id']}}},['subject_id','items'],i=>'Editando '+plural((i.items||[]).length,'item','itens'),
+      async i=>{const sid=reqSid(i.subject_id),done=[];for(const it of (Array.isArray(i.items)?i.items:[]).slice(0,40)){const x=itm(String(it?.item_id||''));if(!x||x.subject!==sid)continue;const u={};for(const [k,f] of [['name','name'],['description','description'],['module','module']])if(typeof it[k]==='string'&&it[k].trim())u[f]=it[k].trim();if(Object.keys(u).length){await db.doc('items/'+x.id).update(u);done.push(x.id)}}if(!done.length)throw new Error('Nenhum item válido para editar.');return {editados:done}}),
+    T('schedule_review','Antecipa ou adia a próxima revisão de itens que já estão em revisão. date: "hoje" ou AAAA-MM-DD.',{item_ids:{type:'array',items:{type:'string'}},date:{type:'string'}},['item_ids','date'],i=>'Reagendando revisões',
+      async i=>{const dt=String(i.date)==='hoje'?today():String(i.date);if(!/^\d{4}-\d{2}-\d{2}$/.test(dt))throw new Error('Data inválida.');const ok=[];for(const id of (i.item_ids||[]).slice(0,40)){const x=itm(String(id));if(x&&x.status==='revisao'){await db.doc('items/'+x.id).update({due:dt});ok.push(x.name)}}if(!ok.length)throw new Error('Nenhum item em revisão entre os informados.');return {reagendados:ok,data:dt}}),
+    T('get_history','Últimos exercícios corrigidos de um assunto: título, itens, notas, se acertou, tempo, dicas usadas e o resumo da correção.',{subject_id:S,limit:{type:'number'}},['subject_id'],i=>'Lendo seu histórico',
+      async i=>{const sid=reqSid(i.subject_id);return exs.filter(e=>e.subject===sid&&e.status==='graded').slice(0,Math.min(20,+i.limit||10)).map(e=>({titulo:e.titulo,data:(e.gradedAt||'').slice(0,10),modo:e.mode,notas:Object.fromEntries(exItems(e).map(id=>[itm(id)?.name||id,e.finalGrades?.[id]])),correta:!!e.correta,minutos:Math.round((e.secs||0)/60),dicas:(e.hints||[]).length,correcao:String(e.feedback||'').slice(0,400)}))}),
+    T('read_material','Lê os trechos de livro ligados a um item (fonte e apoio), para explicar o conceito com base no livro.',{item_id:{type:'string'}},['item_id'],i=>'Lendo o livro sobre '+(itm(String(i.item_id))?.name||'o item'),
+      async i=>{const x=itm(String(i.item_id));if(!x)throw new Error('Item não encontrado.');const M=await materialFor([x],24000);return M.text?{item:x.name,trechos:M.text}:{item:x.name,trechos:'',aviso:'Este item não tem livro ligado.'}}),
+    T('propose_changes','Propõe mudanças que mexem no progresso, para o aluno confirmar com um botão: remover itens, marcar itens como já sabidos (vão para revisão) ou recomeçar itens (voltam a aprendendo, do zero).',{subject_id:S,remove_item_ids:{type:'array',items:{type:'string'}},mark_known_item_ids:{type:'array',items:{type:'string'}},restart_item_ids:{type:'array',items:{type:'string'}},summary:{type:'string',description:'frase curta descrevendo a proposta'}},['subject_id','summary'],i=>'Preparando uma proposta para você confirmar',
+      async i=>{const sid=reqSid(i.subject_id),f=k=>(i[k]||[]).map(String).filter(id=>itm(id)?.subject===sid);const ch={rm:f('remove_item_ids'),known:f('mark_known_item_ids'),restart:f('restart_item_ids')};const n=ch.rm.length+ch.known.length+ch.restart.length;if(!n)throw new Error('Nenhum item válido na proposta.');
+        const parts=[ch.rm.length?'remover '+plural(ch.rm.length,'item','itens'):'',ch.known.length?'marcar '+ch.known.length+' como já sabido'+(ch.known.length>1?'s':''):'',ch.restart.length?'recomeçar '+plural(ch.restart.length,'item','itens'):''].filter(Boolean).join(', ');
+        asst.actions.push({label:'Confirmar: '+parts,apply:{sid,...ch},danger:true});return {proposta:String(i.summary||parts),aguardando_confirmacao:true,itens:{remover:ch.rm.map(id=>itm(id).name),ja_sabidos:ch.known.map(id=>itm(id).name),recomecar:ch.restart.map(id=>itm(id).name)}}}),
     T('search_materials','Busca na web materiais de estudo (artigos, vídeos, livros, documentação, prática) para um assunto ou item e salva na aba Materiais.',{subject_id:S,focus:{type:'string'},item_id:{type:'string'}},['subject_id'],i=>'Buscando materiais'+(i.focus?' sobre '+String(i.focus):''),
       async i=>{const sid=reqSid(i.subject_id);const r=await searchMaterials(sid,i.item_id&&itm(String(i.item_id))?String(i.item_id):'',String(i.focus||''));if(r?.error)throw new Error(r.error);
         asst.actions.push({label:'Ver materiais',nav:'a-'+sid,tab:'mat'});return {novos:r?.added||0,busca_real:exaState!=='off'}}),
@@ -864,7 +884,7 @@ function asstPanel(){
   (asst.toolsOk===false?'<p class="msg small">Este app do Claude ainda não permite que a IA use as ferramentas da página. Use os botões da plataforma ou peça pelo chat.</p>':'')+
   '<div class="athread" id="asThread">'+thread+(asst.running?'<div class="bub ai live" id="asLive">'+(asst.live?esc(asst.live):'<span class="mut">Pensando…</span>')+'</div>':'')+'</div>'+steps+
   (asst.err?'<p class="msg err small">'+esc(asst.err)+'</p>':'')+
-  (!asst.running&&asst.actions.length?'<div class="aacts">'+asst.actions.map((a,i)=>'<button class="sm" data-aact="'+i+'">'+esc(a.label)+'</button>').join('')+'</div>':'')+
+  (!asst.running&&asst.actions.length?'<div class="aacts">'+asst.actions.map((a,i)=>'<button class="sm'+(a.danger?' danger sec':'')+'" data-aact="'+i+'">'+esc(a.label)+'</button>').join('')+'</div>':'')+
   '<form class="ain" id="asForm"><textarea id="asIn" rows="2" placeholder="O que você quer estudar ou fazer? Ex.: crie um assunto de Docker com exercícios práticos de deploy" aria-label="Pedido para o assistente"'+(asst.running?' disabled':'')+'>'+esc(asst.draft)+'</textarea>'+
   (asst.running?'<button type="button" class="sec" data-astop>Parar</button>':'<button'+(sample&&asst.toolsOk!==false?'':' disabled')+'>Enviar</button>')+'</form>'+
   (!asst.turns.length&&!asst.running?'<div class="achips">'+ex.map(t=>'<button type="button" class="sm sec" data-aex="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div>':'')+
@@ -887,12 +907,64 @@ function openAsst(){
   if(!m){m=document.createElement('div');m.id='asModal';m.className='amodal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label','Assistente');m.innerHTML='<div class="abox"><button class="sm ghost aclose" data-aclose aria-label="Fechar">Fechar</button><div class="asbody"></div></div>';document.body.appendChild(m)}
   m.hidden=false;renderAsst();const h=document.querySelector('#asHome');if(h)h.innerHTML=asstHome().replace(/^<div[^>]*>|<\/div>$/g,'');
 }
-function closeAsst(){if(!asst.open)return;if(document.activeElement?.closest?.('#asModal'))document.activeElement.blur();asst.open=false;const m=document.querySelector('#asModal');if(m){m.hidden=true;m.querySelector('.asbody').innerHTML=''}if(route()==='inicio')render()}
+function closeAsst(){if(!asst.open)return;if(document.activeElement?.closest?.('#asModal'))document.activeElement.blur();asst.open=false;const m=document.querySelector('#asModal');if(m){m.hidden=true;m.querySelector('.asbody').innerHTML=''}render()}
+async function applyChanges(a){
+  const {sid,rm=[],known=[],restart=[]}=a.apply;
+  for(const id of known)if(itm(id))await db.doc('items/'+id).update({status:'revisao',mastery:100,interval:1,ease:2.5,due:addDays(today(),1)});
+  for(const id of restart)if(itm(id))await db.doc('items/'+id).update({status:'aprendendo',mastery:0,interval:0,ease:2.5,lapses:0,due:'',lastNote:''});
+  for(const id of rm)if(itm(id))await db.doc('items/'+id).delete();
+  asst.actions=asst.actions.filter(x=>x!==a);asst.turns.push({role:'assistant',content:'Feito: '+a.label.replace(/^Confirmar: /,'')+'.'});renderAsst();
+}
 function asstAction(a){
+  if(a.apply){applyChanges(a);return}
   closeAsst();
   if(a.book){addTo=a.book==='novo'?null:a.sid;addPurpose=a.book==='referencia'?'ref':'chapters';newMode='book';book=null;genErr='';newKey='';go('novo');return}
   if(a.tab&&a.nav?.startsWith('a-'))subTab[a.nav.slice(2)]=a.tab;
   go(a.nav||'inicio');
+}
+
+/* ---------- IA dentro do assunto ---------- */
+function asstBar(s){
+  const sug=['Deixe os exercícios mais práticos e menos acadêmicos','Onde eu mais erro neste assunto?','Me dê um exercício no estilo entrevista de emprego','O que falta no roadmap para o meu objetivo?'];
+  return '<div class="card abar"><form id="abarF" class="ain"><input id="abarIn" placeholder="Peça algo à IA sobre '+esc(s.name)+'… ex.: “quero exercícios com cenários reais de empresa”" aria-label="Pedido para a IA sobre este assunto"><button'+(sample&&asst.toolsOk!==false?'':' disabled')+'>Pedir à IA</button></form>'+
+  '<div class="achips">'+sug.map(t=>'<button type="button" class="sm sec" data-abs="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div></div>';
+}
+function askInSubject(text){text=String(text||'').trim();if(!text||asst.running)return;openAsst();runAssistant(text)}
+
+/* ---------- dicas durante o exercício ---------- */
+let hintBusy=false;
+const hintsHTML=ex=>(ex.hints||[]).map((h,i)=>'<div class="hint"><b>Dica '+(i+1)+'</b> '+esc(h)+'</div>').join('');
+async function askHint(ex){
+  if(hintBusy||!sample||ex.status!=='pending')return;hintBusy=true;
+  const btn=document.querySelector('[data-hint]');if(btn){btn.disabled=true;btn.textContent='Pensando…'}
+  const prev=ex.hints||[],draft=document.querySelector('#ed')?.value||'';
+  try{
+    const r=await sample('Você é um tutor. O aluno está resolvendo o exercício abaixo e pediu uma dica.\n\nENUNCIADO:\n'+ex.enunciado+'\n\nRESPOSTA DE REFERÊNCIA (só para você; NÃO revele):\n'+exRef(ex)+'\n\nO QUE O ALUNO ESCREVEU ATÉ AGORA:\n'+(draft.trim()||'(nada ainda)')+(prev.length?'\n\nDICAS JÁ DADAS:\n'+prev.join('\n'):'')+
+      '\n\nDê UMA dica curta (até 3 frases), em português, que destrave o próximo passo sem entregar a solução nem escrever o código ou a query pronta. Se o rascunho tiver um erro, aponte onde olhar, sem corrigir por ele. Cada dica nova deve ir um pouco além das anteriores.',{modelTier:'default',cache:false});
+    const h=String(r.text||'').trim().slice(0,600);if(!h)throw new Error('vazio');
+    ex.hints=[...prev,h];await db.doc('exercises/'+ex.id).update({hints:ex.hints});
+    const box=document.querySelector('#hints');if(box)box.innerHTML=hintsHTML(ex);
+  }catch(e){const box=document.querySelector('#hints');if(box)box.insertAdjacentHTML('beforeend','<p class="msg err small">Não consegui gerar a dica agora.</p>')}
+  hintBusy=false;const b=document.querySelector('[data-hint]');if(b){b.disabled=false;b.textContent='Pedir outra dica'}
+}
+
+/* ---------- dúvidas sobre a correção ---------- */
+let qaBusy=false;
+function qaCard(e){
+  return '<div class="card qa"><h2 style="font-size:20px;margin-bottom:8px">Dúvida sobre a correção?</h2>'+
+  (e.qa||[]).map(x=>'<div class="bub me">'+esc(x.q)+'</div><div class="bub ai">'+esc(x.a)+'</div>').join('')+
+  (qaBusy?'<div class="bub ai"><span class="mut">Pensando…</span></div>':'')+
+  '<form id="qaF" class="ain" style="margin-top:10px"><textarea id="qaIn" rows="2" placeholder="Ex.: por que meu LEFT JOIN duplicou linhas? Me mostra outro exemplo." aria-label="Pergunta sobre a correção"'+(qaBusy?' disabled':'')+'></textarea><button'+(sample&&!qaBusy?'':' disabled')+'>Perguntar</button></form></div>';
+}
+async function askQA(e,q){
+  q=String(q||'').trim();if(!q||qaBusy||!sample)return;qaBusy=true;fxKey='';renderEx($('#app'));
+  const prev=(e.qa||[]).slice(-4);
+  try{
+    const r=await sample('Você é o tutor que corrigiu este exercício. Responda a dúvida do aluno em português, de forma direta e didática; use um exemplo curto quando ajudar.\n\nENUNCIADO:\n'+e.enunciado+'\n\nRESPOSTA DO ALUNO:\n'+e.solution+'\n\nRESPOSTA DE REFERÊNCIA:\n'+exRef(e)+'\n\nCORREÇÃO DADA:\n'+e.feedback+(e.material?'\n\nTRECHO DO LIVRO USADO:\n'+String(e.material).slice(0,8000):'')+
+      (prev.length?'\n\nPERGUNTAS ANTERIORES:\n'+prev.map(x=>'P: '+x.q+'\nR: '+x.a).join('\n'):'')+'\n\nDÚVIDA DO ALUNO:\n'+q,{modelTier:'default',cache:false});
+    e.qa=[...(e.qa||[]),{q,a:String(r.text||'').trim()}].slice(-12);await db.doc('exercises/'+e.id).update({qa:e.qa});
+  }catch(err){e.qa=[...(e.qa||[]),{q,a:'(Não consegui responder agora. Tente de novo.)'}]}
+  qaBusy=false;fxKey='';renderEx($('#app'));$('#qaIn')?.focus();
 }
 
 /* ---------- IA: roadmap ---------- */
@@ -905,7 +977,7 @@ async function makeRoadmap(f){
 }
 
 /* ---------- IA: exercício ---------- */
-async function generate(sid,mode,ids){
+async function generate(sid,mode,ids,extra){extra=String(extra||'').trim();
   if(busy||!sample||!ids.length)return;if(current()){go('exercicio');return}
   const s=subj(sid);if(!s)return;
   busy='gen';genErr='';lastId=null;genMsg=mode==='learn'?'Preparando o próximo passo…':'Montando sua revisão…';go('exercicio');
@@ -915,6 +987,7 @@ async function generate(sid,mode,ids){
   let prompt='Você é um tutor rigoroso de "'+s.name+'". Objetivo do aluno: '+s.goal+'\n\n'+(s.prefs?'PREFERÊNCIAS DE EXERCÍCIO DO ALUNO PARA ESTE ASSUNTO (siga sempre): '+s.prefs+'\n\n':'');
   if(mode==='learn'){const i=its[0];prompt+='MODO APRENDIZADO. O aluno está aprendendo este item:\n'+desc(i)+'\nDomínio estimado atual: '+(+i.mastery||0)+'/100.\nGere o PRÓXIMO exercício da progressão: abaixo de 30, introdutório e focado num único aspecto; de 30 a 70, intermediário; acima de 70, desafiador, com casos de borda'+(mastered.length?' e podendo combinar com itens que o aluno já domina: '+mastered.join(', '):'')+'. Ataque os pontos fracos apontados na última observação.'}
   else prompt+='MODO REVISÃO (repetição espaçada). Gere UM exercício que exija TODOS estes itens, sem dizer no enunciado quais técnicas ou conceitos usar:\n'+its.map(desc).join('\n')+'\nIntervalos maiores = itens mais consolidados = exercício mais exigente.';
+  prompt+=(extra?'\nPEDIDO DO ALUNO PARA ESTE EXERCÍCIO (siga): '+extra:'');
   prompt+='\nEvite repetir exercícios recentes: '+(recent.join('; ')||'nenhum')+'.\nEscolha o formato que melhor treina o item: escrever código ou comandos, query, explicar um conceito com as próprias palavras, projetar um sistema, analisar um cenário ou depurar um problema. A resposta deve caber num campo de texto. Quando o exercício envolver arquitetura, fluxos, componentes, integração ou modelagem, peça que o aluno inclua um diagrama em Mermaid (bloco ```mermaid) junto com o texto, e inclua um diagrama Mermaid também na resposta_referencia. Se, e somente se, o exercício for uma query SQL, inclua schema_sql (CREATE TABLE + INSERT compatíveis com SQLite, até 4 tabelas, até 15 linhas cada, com casos de borda) para o aluno executar; caso contrário, schema_sql vazio.\nResponda APENAS com JSON: {"titulo":string curto,"enunciado":string em português com todo o contexto necessário e o que exatamente deve ser entregue,"schema_sql":string,"resposta_referencia":string,"criterios":[strings: o que a correção deve verificar],"minutos_esperados":número}';
   try{
     let ex=null,err='';
@@ -931,7 +1004,7 @@ async function generate(sid,mode,ids){
     }
     if(!ex)throw new Error(err);
     perceived=null;clock=null;
-    await db.doc('exercises/e'+Date.now()).set({subject:sid,mode,items:ids,titulo:String(ex.titulo||'Exercício'),enunciado:String(ex.enunciado),schema_sql:String(ex.schema_sql||''),resposta_referencia:String(ex.resposta_referencia||''),criterios:(ex.criterios||[]).map(String),material:mat.slice(0,20000),fonte:[...new Set(fonte)].join('; '),minutos_esperados:+ex.minutos_esperados||10,status:'pending',source:'pagina',elapsed:0,created:new Date().toISOString()});
+    await db.doc('exercises/e'+Date.now()).set({subject:sid,mode,items:ids,titulo:String(ex.titulo||'Exercício'),enunciado:String(ex.enunciado),schema_sql:String(ex.schema_sql||''),resposta_referencia:String(ex.resposta_referencia||''),criterios:(ex.criterios||[]).map(String),instructions:extra,material:mat.slice(0,20000),fonte:[...new Set(fonte)].join('; '),minutos_esperados:+ex.minutos_esperados||10,status:'pending',source:'pagina',elapsed:0,created:new Date().toISOString()});
     for(const i of its)if(mode==='learn'&&i.status==='novo')await db.doc('items/'+i.id).update({status:'aprendendo'});
     genMsg='';busy=false;
   }catch(e){if(!busy)return;genMsg='';busy=false;genErr=String(e.message||e.code||e)}
@@ -945,7 +1018,7 @@ async function grade(ex){
     const s=subj(ex.subject)||{name:'',goal:''},ids=exItems(ex),learn=ex.mode==='learn';
     let cmp=null;if((ex.schema_sql||'').trim()){await getSQL();cmp=compare(ex.schema_sql,ex.solution,exRef(ex))}
     const its=ids.map(id=>itm(id)||{id,name:id});
-    const prompt='Você é um corretor rigoroso de "'+s.name+'". Corrija a resposta do aluno.'+(s.prefs?'\nPreferências de exercício do aluno para este assunto: '+s.prefs:'')+'\nDiagramas Mermaid na resposta (blocos ```mermaid) fazem parte dela: avalie a estrutura (componentes, relações, fluxos, responsabilidades), não a estética. Se a resposta sugerida envolver arquitetura, inclua nela um diagrama Mermaid.\n\nENUNCIADO:\n'+ex.enunciado+(ex.schema_sql?'\n\nSCHEMA (SQLite):\n'+ex.schema_sql:'')+(ex.material?'\n\nTRECHOS DE LIVRO USADOS NO EXERCÍCIO (FONTE = base do item; APOIO = contexto adicional):\n'+ex.material:'')+'\n\nRESPOSTA DE REFERÊNCIA:\n'+exRef(ex)+'\n\nCRITÉRIOS:\n'+((ex.criterios||[]).join('\n')||'(não informados)')+'\n\nRESPOSTA DO ALUNO:\n'+ex.solution+
+    const prompt='Você é um corretor rigoroso de "'+s.name+'". Corrija a resposta do aluno.'+(s.prefs?'\nPreferências de exercício do aluno para este assunto: '+s.prefs:'')+'\nDiagramas Mermaid na resposta (blocos ```mermaid) fazem parte dela: avalie a estrutura (componentes, relações, fluxos, responsabilidades), não a estética. Se a resposta sugerida envolver arquitetura, inclua nela um diagrama Mermaid.\n\nENUNCIADO:\n'+ex.enunciado+(ex.schema_sql?'\n\nSCHEMA (SQLite):\n'+ex.schema_sql:'')+(ex.material?'\n\nTRECHOS DE LIVRO USADOS NO EXERCÍCIO (FONTE = base do item; APOIO = contexto adicional):\n'+ex.material:'')+'\n\nRESPOSTA DE REFERÊNCIA:\n'+exRef(ex)+'\n\nCRITÉRIOS:\n'+((ex.criterios||[]).join('\n')||'(não informados)')+'\n\nRESPOSTA DO ALUNO:\n'+ex.solution+((ex.hints||[]).length?'\n\nO aluno pediu '+ex.hints.length+' dica(s) durante o exercício:\n'+ex.hints.join('\n')+'\nConsidere isso: acertar com dica mostra menos domínio do que acertar sozinho.':'')+(ex.instructions?'\n\nPedido do aluno para este exercício: '+ex.instructions:'')+
     (cmp?'\n\nCOMPARAÇÃO AUTOMÁTICA DO RESULTADO DA QUERY: '+cmp.st+(cmp.msg?' ('+cmp.msg+')':'')+(cmp.rows!=null?' · aluno '+cmp.rows+' linhas, referência '+cmp.exp:''):'')+
     '\n\nUma resposta diferente da referência pode estar certa. Avalie cada item separadamente:\n'+its.map(i=>'- id "'+i.id+'": '+i.name+(learn?' · domínio atual '+(+i.mastery||0)+'/100 · notas anteriores: '+((i.history||[]).slice(-5).map(h=>h.grade).join(',')||'nenhuma'):'')).join('\n')+
     '\nEscala por item: 5 = correto e completo, com domínio claro; 4 = correto com pequenos deslizes; 3 = chegou lá com erros ou de forma frágil; 0-2 = errou o conceito. Não considere tempo nem dificuldade percebida.'+
@@ -994,6 +1067,8 @@ document.addEventListener('click',async ev=>{
   if(d.nm){if(busy)return;newMode=d.nm;genErr='';render();return}
   if(d.repick!==undefined){book=null;genErr='';render();return}
   if(d.selall!==undefined||d.selnone!==undefined){document.querySelectorAll('#bf input[name=sec]:not(:disabled)').forEach(x=>x.checked=d.selall!==undefined);updEst();return}
+  if(d.abs){askInSubject(d.abs);return}
+  if(d.hint!==undefined){const ex=current();if(ex)askHint(ex);return}
   if(d.asst!==undefined){openAsst();return}
   if(d.aclose!==undefined){closeAsst();return}
   if(d.astop!==undefined){asst.ctl?.abort();return}
@@ -1053,6 +1128,8 @@ document.addEventListener('click',e=>{if(e.target.id==='asModal')closeAsst()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){for(const m of document.querySelectorAll('details.menu[open]'))m.removeAttribute('open')}});
 document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target;if(!db)return;
+  if(f.id==='abarF'){const v=$('#abarIn')?.value||'';askInSubject(v);return}
+  if(f.id==='qaF'){const e=exs.find(x=>x.id===lastId);if(e)askQA(e,$('#qaIn')?.value);return}
   if(f.id==='asForm'){const t=$('#asIn')?.value||'';runAssistant(t);return}
   if(f.id==='pf'){const sid=prefEdit,v=(f.elements.p.value||'').trim();if(!sid)return;prefEdit=null;await db.doc('subjects/'+sid).update({prefs:v});render();return}
   if(f.id==='nf')makeRoadmap(f);
