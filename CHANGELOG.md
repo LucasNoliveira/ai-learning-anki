@@ -8,6 +8,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - Criar assunto a partir de um livro em PDF (com texto selecionável) ou EPUB. A página lê o arquivo no navegador, divide pelo sumário (ou em blocos de 20 páginas, se não houver sumário), a IA resume cada parte e monta o roadmap ligado aos capítulos e páginas de origem.
 - Escolha de capítulos na importação: um, vários ou todos (botões Todos/Nenhum, com estimativa de páginas, chamadas e tempo).
 - "Adicionar capítulos" na página do assunto: reenvie o livro e importe os próximos capítulos; os já importados aparecem marcados. A IA cria só os itens novos, que podem depender dos itens existentes. Também aceita outro livro como material complementar.
+- **Livros de referência** em qualquer assunto (inclusive os criados por objetivo): o livro vira material de apoio, o roadmap não muda. A IA liga cada item a até 2 capítulos relevantes e os exercícios usam esses trechos como contexto, boas práticas e exemplos, sem perder o foco do item. A IA também pode sugerir até 8 itens novos que o livro cobre e que fazem sentido para o objetivo, marcados como "sugerido pelo livro" e com o motivo.
+- Seção "Livros de referência" na página do assunto, com o que cada livro apoia e a opção de remover o livro (apaga os trechos e desfaz as ligações).
 - Importação retomável: se parar (limite de uso, aba fechada), continua de onde estava pela página do assunto.
 - Campo "Foco" opcional ao importar um livro.
 - Exercícios e correções de itens vindos de livro usam trechos do próprio capítulo; o exercício mostra "Baseado em: livro, capítulo, páginas".

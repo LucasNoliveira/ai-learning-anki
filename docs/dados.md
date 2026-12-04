@@ -14,8 +14,8 @@ Banco de documentos do artefato. Regras de acesso: leitura para nível `admin` o
 | analysis | objeto? | `{date, resumo, fortes[], fracos[], proximo_passo}` |
 | focus | string? | foco opcional informado ao importar um livro |
 | source | objeto? | livro de origem: `{kind pdf\|epub, unit p\|sec, title, file, pages, fp, sections:[{i,title,p0,p1}], imported:[i]}`; `fp` identifica o arquivo ao adicionar capítulos |
-| toc | array? | partes importadas, sem o texto: `[{id, n, title, p0, p1, unit, book}]` |
-| import | objeto? | `{state salvando\|resumindo\|montando\|pronto, mode new\|add, newIds[], done, total, added, error}` |
+| toc | array? | partes importadas, sem o texto: `[{id, n, title, p0, p1, unit, book, role?}]`; `role: ref` = livro de referência |
+| import | objeto? | `{state salvando\|resumindo\|montando\|pronto, mode new\|add\|ref, newIds[], done, total, added, error}` |
 
 ### `items/<subjectId>--<slug>`
 | Campo | Tipo | Notas |
@@ -35,6 +35,8 @@ Banco de documentos do artefato. Regras de acesso: leitura para nível `admin` o
 | lastReview, lastGrade, lastNote | | lastNote = ponto fraco apontado pela IA |
 | history | array (máx. 40) | `{date, grade, ai?, mode, secs, perceived, exercise}` |
 | sources | string[]? | ids de `chunks` de onde o item vem (livros) |
+| refs | string[]? | ids de `chunks` de livros de referência que apoiam o item (até 4) |
+| origin, why | string? | `origin: ref` = item sugerido por um livro de referência; `why` = motivo |
 
 ### `exercises/e<timestamp ms>`
 | Campo | Tipo | Notas |
@@ -52,7 +54,7 @@ Banco de documentos do artefato. Regras de acesso: leitura para nível `admin` o
 | solution, perceived, secs | | perceived `facil` \| `ok` \| `dificil` |
 | notas, finalGrades, changes | objetos por item | |
 | correta, feedback, resposta_sugerida, gradedAt | | |
-| material | string? | trecho do livro usado (até 20 mil caracteres), enviado também na correção |
+| material | string? | trechos de livro usados (até 20 mil caracteres), marcados como FONTE ou APOIO; enviados também na correção |
 | fonte | string? | rótulo "livro: capítulo · p. x–y" |
 
 ### `chunks/<subjectId>--c<n>`

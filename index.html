@@ -116,7 +116,7 @@ details.h pre{background:var(--soft);padding:12px;border-radius:8px;font-size:14
 .steps li::before{content:'';width:14px;height:14px;border-radius:50%;border:2px solid var(--line);flex:none}.steps li.done{color:var(--ink)}.steps li.done::before{background:var(--ok);border-color:var(--ok)}
 .steps li.now{color:var(--ink);font-weight:600}.steps li.now::before{border-color:var(--mid);background:conic-gradient(var(--mid) 50%,transparent 0)}
 .src{font-size:13px;color:var(--mut);margin-top:2px}.srcline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:14px;color:var(--mut);margin:8px 0 0}
-.imp{margin:18px 0}
+.imp{margin:18px 0}.refs{margin:22px 0 4px}.refs .lrow b{display:block}
 </style>
 
 <style>
@@ -253,11 +253,11 @@ function pgSubjects(){
 }
 function renderNew(app){
   const tgt=addTo&&subj(addTo);if(addTo&&!tgt)addTo=null;
-  const key=[newMode,busy,book?book.fp:'',genErr,!!sample,addTo].join('|');
+  const key=[newMode,busy,book?book.fp:'',genErr,!!sample,addTo,addPurpose].join('|');
   if(key===newKey&&app.querySelector('.newp'))return;newKey=key;
-  const mode=addTo?'book':newMode;
+  const mode=addTo?'book':newMode,isRef=!!tgt&&addPurpose==='ref';
   const tabs=addTo?'':'<div class="tabs2" role="tablist"><button role="tab" data-nm="goal" aria-selected="'+(mode==='goal')+'">Descrever um objetivo</button><button role="tab" data-nm="book" aria-selected="'+(mode==='book')+'">A partir de um livro</button></div>';
-  const head='<div class="page newp"><div class="crumb"><a href="#assuntos">Assuntos</a> / '+(tgt?'<a href="#a-'+esc(tgt.id)+'">'+esc(tgt.name)+'</a> / Adicionar capítulos':'Novo')+'</div><div class="ph"><h1>'+(tgt?'Adicionar capítulos':'Novo assunto')+'</h1></div>'+tabs;
+  const head='<div class="page newp"><div class="crumb"><a href="#assuntos">Assuntos</a> / '+(tgt?'<a href="#a-'+esc(tgt.id)+'">'+esc(tgt.name)+'</a> / '+(isRef?'Livro de referência':'Adicionar capítulos'):'Novo')+'</div><div class="ph"><h1>'+(tgt?(isRef?'Adicionar livro de referência':'Adicionar capítulos'):'Novo assunto')+'</h1></div>'+tabs;
   const err=genErr?'<p class="msg err">'+esc(genErr)+'</p>':'';const noAI=sample?'':'<p class="mut small" style="margin:0">A IA não está disponível nesta visualização. Abra a página no claude.ai ou peça pelo chat.</p>';
   const lvl='<label>Seu nível hoje<select name="level"><option value="iniciante">Iniciante, nunca estudei</option><option value="básico">Sei o básico</option><option value="intermediário">Intermediário</option><option value="avançado">Avançado, quero aprofundar</option></select></label>';
   const cancel='<button type="button" class="sec" data-nav="'+(tgt?'a-'+esc(tgt.id):'assuntos')+'">Cancelar</button>';
@@ -270,26 +270,26 @@ function renderNew(app){
   }
   if(busy==='read'){app.innerHTML=head+'<div class="card empty"><div class="spin"></div><h2>Lendo o livro</h2><p class="mut" id="rdp">'+esc(readMsg)+'</p><p class="mut small">Tudo acontece aqui no seu navegador. Livros grandes levam até um minuto.</p></div></div>';return}
   if(!book){
-    app.innerHTML=head+'<div class="card">'+(tgt?'<p style="margin:0 0 14px">Envie de novo o arquivo de <b>'+esc(tgt.source?.title||tgt.name)+'</b> para escolher os próximos capítulos, ou outro livro para complementar o assunto.</p>':'')+
+    app.innerHTML=head+'<div class="card">'+(isRef?'<p style="margin:0 0 14px">O livro vira <b>material de apoio</b> de <b>'+esc(tgt.name)+'</b>: o roadmap não muda, a IA liga cada item aos capítulos relevantes e os exercícios passam a usar as práticas, os exemplos e o contexto do livro.</p>':tgt?'<p style="margin:0 0 14px">Envie de novo o arquivo de <b>'+esc(tgt.source?.title||tgt.name)+'</b> para escolher os próximos capítulos, ou outro livro para complementar o assunto.</p>':'')+
     '<label class="drop" id="drop"><input type="file" id="bfile" accept=".pdf,.epub,application/pdf,application/epub+zip"><b>Escolha ou arraste um livro</b><span class="mut small">PDF com texto selecionável ou EPUB. O arquivo é lido no seu navegador e não é guardado; só o texto dos capítulos escolhidos.</span></label>'+err+
     '<details class="help" style="margin-top:16px"><summary>Como funciona</summary><p class="small">A página separa o livro em capítulos (pelo sumário do PDF ou do EPUB) e você escolhe quais importar: um, vários ou todos. A IA lê cada capítulo escolhido e monta o roadmap ligado às páginas de origem. Os exercícios usam trechos do próprio livro. Dá para importar mais capítulos depois, pela página do assunto.</p><p class="small" style="margin:0">Cada capítulo custa mais ou menos uma mensagem longa do seu plano. PDFs escaneados (páginas em imagem) ainda não são suportados.</p></details></div></div>';return;
   }
   const nDone=book.done.size;
   app.innerHTML=head+'<div class="card"><div class="bookh"><div><b>'+esc(book.title||book.file)+'</b><div class="mut small">'+esc(book.file)+' · '+(book.kind==='pdf'?book.pages+' páginas':'cerca de '+book.pages+' páginas')+' · '+plural(book.sections.length,'capítulo','capítulos')+(book.outline?' pelo sumário':' por blocos de 20 páginas (sem sumário)')+(nDone?' · '+nDone+' já importados':'')+'</div></div><button class="sec sm" data-repick>Trocar arquivo</button></div>'+
-  (tgt&&!book.same?'<p class="msg">Este arquivo é diferente do livro original do assunto. Os capítulos escolhidos entram como material complementar.</p>':'')+
-  '<form class="form" id="bf" style="margin-top:18px"><fieldset class="chs"><legend>Capítulos para importar</legend><div class="chbar"><button type="button" class="sm sec" data-selall>Todos</button><button type="button" class="sm sec" data-selnone>Nenhum</button></div><div class="chlist">'+
+  (tgt&&!isRef&&!book.same?'<p class="msg">Este arquivo é diferente do livro original do assunto. Os capítulos escolhidos entram como material complementar.</p>':'')+
+  '<form class="form" id="bf" style="margin-top:18px"><fieldset class="chs"><legend>'+(isRef?'Capítulos para usar como apoio':'Capítulos para importar')+'</legend><div class="chbar"><button type="button" class="sm sec" data-selall>Todos</button><button type="button" class="sm sec" data-selnone>Nenhum</button></div><div class="chlist">'+
   book.sections.map((x,i)=>{const dn=book.done.has(i);return '<label class="ch'+(dn?' dn':'')+'"><input type="checkbox" name="sec" value="'+i+'"'+(dn?' disabled':'')+(book.sel.has(i)?' checked':'')+'><span class="cht">'+esc(x.title)+'</span><span class="mut small">'+(book.unit==='p'?'p. '+x.p0+'–'+x.p1:'')+(dn?' · já importado':'')+'</span></label>'}).join('')+
   '</div><p class="mut small" id="est" style="margin:10px 0 0"></p></fieldset>'+
   (tgt?'':'<label>Nome do assunto<input name="name" required value="'+esc(book.title||book.file.replace(/\.[^.]+$/,''))+'"></label><label>Foco <span>Opcional. Diga o que mais importa para você, ex.: “índices e transações; posso pular a parte de administração”.</span><textarea name="focus" placeholder="Deixe em branco para cobrir os capítulos escolhidos por igual."></textarea></label>'+lvl)+
   '<p class="mut small" style="margin:0">Você pode sair desta página durante a importação: ela continua de onde parou.</p>'+
-  '<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit">'+(tgt?'Adicionar capítulos':'Importar livro')+'</button>'+cancel+'</div>'+noAI+err+'</form></div></div>';
+  '<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit">'+(isRef?'Adicionar como referência':tgt?'Adicionar capítulos':'Importar livro')+'</button>'+cancel+'</div>'+noAI+err+'</form></div></div>';
   updEst();
 }
 function importCard(s){
-  const im=s.import||{},run=importing.has(s.id),pct=im.total?Math.round(100*(im.done||0)/im.total):0,add=im.mode==='add';
-  const steps=[['salvando','Guardar capítulos'],['resumindo','IA lê cada parte'+(im.total?' ('+(im.done||0)+' de '+im.total+')':'')],['montando',add?'Acrescentar itens ao roadmap':'Montar o roadmap']];
+  const im=s.import||{},run=importing.has(s.id),pct=im.total?Math.round(100*(im.done||0)/im.total):0,add=im.mode==='add',ref=im.mode==='ref';
+  const steps=[['salvando','Guardar capítulos'],['resumindo','IA lê cada parte'+(im.total?' ('+(im.done||0)+' de '+im.total+')':'')],['montando',ref?'Ligar o livro aos itens do roadmap':add?'Acrescentar itens ao roadmap':'Montar o roadmap']];
   const idx=steps.findIndex(x=>x[0]===im.state);
-  return '<div class="card imp"><h2 style="font-size:22px;margin-bottom:6px">'+(run?(add?'Adicionando capítulos…':'Importando o livro…'):im.error?'A importação parou':'Importação pausada')+'</h2><p class="mut small" style="margin:0 0 14px">'+(run?'Pode navegar pela plataforma, mas mantenha esta aba aberta até terminar.':'O que já foi lido está salvo. Continue de onde parou.')+'</p>'+
+  return '<div class="card imp"><h2 style="font-size:22px;margin-bottom:6px">'+(run?(ref?'Adicionando livro de referência…':add?'Adicionando capítulos…':'Importando o livro…'):im.error?'A importação parou':'Importação pausada')+'</h2><p class="mut small" style="margin:0 0 14px">'+(run?'Pode navegar pela plataforma, mas mantenha esta aba aberta até terminar.':'O que já foi lido está salvo. Continue de onde parou.')+'</p>'+
   '<ol class="steps">'+steps.map((x,i)=>'<li class="'+(i<idx?'done':i===idx?'now':'')+'">'+esc(x[1])+'</li>').join('')+'</ol>'+
   '<div class="bar" style="margin:12px 0"><i class="b-rev" style="width:'+(im.state==='montando'?100:pct)+'%"></i></div>'+
   (im.error?'<p class="msg err">'+esc(im.error)+'</p>':'')+(run?'<div class="spin" style="margin:14px 0 0"></div>':'<div style="margin-top:14px"><button data-imp="'+esc(s.id)+'"'+(sample?'':' disabled')+'>Continuar importação</button></div>')+'</div>';
@@ -305,7 +305,7 @@ function pgSubject(s){
     const meta=i.status==='revisao'?dotsHTML(h)+'<span class="'+(isDue(i)?'late':'')+'">'+(isDue(i)?'Revisar hoje':'Próxima: '+esc(fmtD(i.due)))+'</span>':
       i.status==='aprendendo'?'<span>Domínio '+(+i.mastery||0)+'%</span>':'<span>'+(pre.length?'Depois de '+esc(pre.map(x=>x.name).join(', ')):'Pronto para começar')+'</span>';
     const prim=i.status==='revisao'?'<button class="sm sec" data-prac="'+esc(i.id)+'"'+(ex?' disabled':'')+'>Praticar</button>':'<button class="sm" data-learn="'+esc(i.id)+'"'+(ex?' disabled':'')+'>Estudar</button>';
-    return '<div class="it"><span class="ring '+esc(i.status)+'" style="--p:'+(+i.mastery||0)+'" title="'+esc({novo:'A começar',aprendendo:'Aprendendo',revisao:'Dominado, em revisão'}[i.status]||'')+'"></span><div><span class="nm">'+esc(i.name)+'</span>'+(i.kind==='combo'?'<span class="kind">combinação</span>':'')+(i.description?'<div class="d">'+esc(i.description)+'</div>':'')+(i.sources?.length&&s.toc?(()=>{const t=s.toc.find(t=>t.id===i.sources[0]);return t?'<div class="src">Fonte: '+esc((t.book&&t.book!==s.source?.title?t.book+' — ':'')+srcLabel(t,s.source?.unit))+'</div>':''})():'')+(i.lastNote?'<div class="note">IA: '+esc(i.lastNote)+'</div>':'')+'</div><div class="meta">'+meta+'</div><div class="ia">'+prim+
+    return '<div class="it"><span class="ring '+esc(i.status)+'" style="--p:'+(+i.mastery||0)+'" title="'+esc({novo:'A começar',aprendendo:'Aprendendo',revisao:'Dominado, em revisão'}[i.status]||'')+'"></span><div><span class="nm">'+esc(i.name)+'</span>'+(i.kind==='combo'?'<span class="kind">combinação</span>':'')+(i.origin==='ref'?'<span class="kind" title="'+esc(i.why||'')+'">sugerido pelo livro</span>':'')+(i.description?'<div class="d">'+esc(i.description)+'</div>':'')+(i.sources?.length&&s.toc?(()=>{const t=s.toc.find(t=>t.id===i.sources[0]);return t?'<div class="src">Fonte: '+esc((t.book&&t.book!==s.source?.title?t.book+' — ':'')+srcLabel(t,s.source?.unit))+'</div>':''})():'')+(i.refs?.length&&s.toc?(()=>{const t=s.toc.find(t=>t.id===i.refs[i.refs.length-1]);return t?'<div class="src">Apoio: '+esc((t.book?t.book+' — ':'')+srcLabel(t,s.source?.unit))+(i.refs.length>1?' e mais '+(i.refs.length-1):'')+'</div>':''})():'')+(i.origin==='ref'&&i.why?'<div class="note">Por que entrou: '+esc(i.why)+'</div>':'')+(i.lastNote?'<div class="note">IA: '+esc(i.lastNote)+'</div>':'')+'</div><div class="meta">'+meta+'</div><div class="ia">'+prim+
     '<details class="menu"><summary aria-label="Mais ações">···</summary><div class="pop">'+(i.status==='novo'?'<button data-know="'+esc(i.id)+'">'+(arm.has('k'+i.id)?'Confirmar: já sei':'Já sei, pular para revisão')+'</button>':'')+'<button class="danger" data-deli="'+esc(i.id)+'">'+(arm.has('d'+i.id)?'Confirmar remoção':'Remover item')+'</button></div></details></div></div>'};
   return '<div class="page"><div class="crumb"><a href="#assuntos">Assuntos</a> / '+esc(s.name)+'</div>'+
   '<div class="ph"><div><h1>'+esc(s.name)+'</h1><p class="mut" style="margin:8px 0 0;max-width:72ch">'+esc(s.goal)+'</p>'+srcLine+'</div>'+delMenu+'</div>'+(imping?importCard(s):'')+
@@ -313,8 +313,18 @@ function pgSubject(s){
   (ex?'<p class="msg">Há um exercício em andamento. <a href="#exercicio">Continue ou descarte</a> antes de começar outro.</p>':'')+
   '<div class="acts"><button data-rev="'+esc(s.id)+'"'+(due.length&&!ex?'':' disabled')+'>'+(due.length?'Revisar '+plural(due.length,'item','itens'):'Nada para revisar hoje')+'</button><button class="sec" '+(nx&&!ex?'data-learn="'+esc(nx.id)+'"':'disabled')+'>'+(nx?'Continuar: '+esc(nx.name):'Tudo em revisão')+'</button><button class="sec" data-anl="'+esc(s.id)+'"'+(sample&&list.length&&!busy?'':' disabled')+'>'+(busy==='anl'?'Analisando…':'Analisar meu progresso')+'</button></div>'+
   (a?'<details class="card analysis" open><summary style="cursor:pointer;list-style:none"><h3>Análise da IA <span class="mut small" style="font-weight:400">· '+esc(fmtD(a.date))+'</span></h3></summary><p style="margin:10px 0">'+esc(a.resumo)+'</p>'+(a.fortes?.length?'<b class="small">Pontos fortes</b><ul class="small">'+a.fortes.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(a.fracos?.length?'<b class="small">A reforçar</b><ul class="small">'+a.fracos.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(a.proximo_passo?'<p class="small" style="margin:0"><b>Próximo passo:</b> '+esc(a.proximo_passo)+'</p>':'')+'</details>':'')+
+  refSection(s,imping)+
   mods.map(m=>{const d=m.l.filter(i=>i.status==='revisao').length;return '<section class="mod"><div class="modh"><h3>'+esc(m.n)+'</h3><span class="mut small">'+d+'/'+m.l.length+' dominados</span></div><div class="items">'+m.l.map(itemHTML).join('')+'</div></section>'}).join('')+
   '<form class="addi" id="ai"><input name="n" required placeholder="Adicionar item ao roadmap" aria-label="Nome do item"><input name="m" placeholder="Módulo" list="mods" aria-label="Módulo" style="flex:0 1 200px"><datalist id="mods">'+mods.map(m=>'<option value="'+esc(m.n)+'">').join('')+'</datalist><button class="sec">Adicionar</button></form></div>';
+}
+function refSection(s,imping){
+  const books={};for(const t of s.toc||[])if(t.role==='ref')(books[t.book]=books[t.book]||[]).push(t.id);
+  const its=itemsOf(s.id),names=Object.keys(books),im=s.import||{};
+  const last=im.state==='pronto'&&im.mode==='ref'?'<p class="mut small" style="margin:10px 0 0">Última importação: livro ligado a '+plural(im.added||0,'item','itens')+(im.created?' e '+plural(im.created,'item novo sugerido','itens novos sugeridos'):'')+'.</p>':'';
+  return '<section class="card refs"><div class="ch" style="margin-bottom:6px"><h2>Livros de referência</h2><button class="sm sec" data-addref="'+esc(s.id)+'"'+(imping||busy||!its.length?' disabled':'')+'>Adicionar livro</button></div>'+
+  (names.length?names.map(b=>{const ids=books[b];const n=its.filter(i=>(i.refs||[]).some(x=>ids.includes(x))).length;const sug=its.filter(i=>i.origin==='ref'&&(i.sources||[]).some(x=>ids.includes(x))).length;
+    return '<div class="lrow"><div><b>'+esc(b)+'</b><span class="mut small">'+plural(ids.length,'parte','partes')+' · apoia '+plural(n,'item','itens')+(sug?' · '+plural(sug,'item sugerido','itens sugeridos'):'')+'</span></div><button class="sm ghost danger" data-delref="'+esc(b)+'">'+(arm.has('r'+b)?'Confirmar remoção':'Remover')+'</button></div>'}).join(''):
+  '<p class="mut small" style="margin:0">'+(its.length?'Nenhum ainda. Um livro de referência dá contexto, boas práticas e exemplos aos exercícios sem mudar o foco do roadmap. A IA também pode sugerir itens que o livro cobre e que fazem sentido para o seu objetivo.':'Crie o roadmap antes de adicionar livros de referência.')+'</p>')+last+'</section>';
 }
 function pgHist(){
   const g=exs.filter(e=>e.status==='graded'&&(!histF||e.subject===histF));
@@ -483,7 +493,7 @@ function excerpt(text,item,budget){
 const srcLabel=(t,u)=>t?t.title+((t.unit||u)==='p'?' · p. '+t.p0+(t.p1>t.p0?'–'+t.p1:''):''):'';
 
 /* ---------- importação de livro ---------- */
-let newMode='goal',book=null,readMsg='',newKey='',addTo=null;const importing=new Set();
+let newMode='goal',book=null,readMsg='',newKey='',addTo=null,addPurpose='chapters';const importing=new Set();
 async function pickBook(file){
   if(!file||busy)return;const ext=(file.name.split('.').pop()||'').toLowerCase();
   if(!['pdf','epub'].includes(ext)){genErr='Formato não suportado. Envie um arquivo .pdf ou .epub.';book=null;render();return}
@@ -494,7 +504,7 @@ async function pickBook(file){
     const info=ext==='pdf'?await readPdf(buf,prog):await readEpub(buf,prog);
     if(!info.sections.length)throw new Error('Não encontrei conteúdo para importar neste arquivo.');
     const b={file:file.name,...info};b.fp=bookFp(b);
-    const s=addTo&&subj(addTo);const same=!!(s?.source?.fp&&s.source.fp===b.fp);
+    const s=addTo&&subj(addTo);const same=addPurpose==='chapters'&&!!(s?.source?.fp&&s.source.fp===b.fp);
     b.done=new Set(same?(s.source.imported||[]):[]);b.same=same;
     b.sel=new Set(b.sections.map((_,i)=>i).filter(i=>!b.done.has(i)));
     if(!b.sel.size)throw new Error('Todos os capítulos deste livro já foram importados.');
@@ -519,7 +529,8 @@ async function startImport(f){
   try{
     const start=s?Math.max(0,...(s.toc||[]).map(t=>t.n||0))+1:1;
     const chunks=chunkSelected(b.sections,sel,start),bt=b.title||b.file;
-    const toc=chunks.map(c=>({id:sid+'--c'+c.n,n:c.n,title:c.title,p0:c.p0,p1:c.p1,unit:b.unit,book:bt}));
+    const ref=!!s&&addPurpose==='ref';
+    const toc=chunks.map(c=>({id:sid+'--c'+c.n,n:c.n,title:c.title,p0:c.p0,p1:c.p1,unit:b.unit,book:bt,...(ref?{role:'ref'}:{})}));
     const newIds=toc.map(t=>t.id);
     if(!s){
       const name=E.name.value.trim()||bt,focus=E.focus.value.trim();
@@ -527,11 +538,11 @@ async function startImport(f){
         source:{kind:b.kind,unit:b.unit,title:bt,file:b.file,pages:b.pages,fp:b.fp,sections:b.sections.map((x,i)=>({i,title:x.title,p0:x.p0,p1:x.p1})),imported:[...sel]},
         toc,import:{state:'salvando',mode:'new',newIds,done:0,total:toc.length}});
     }else{
-      await db.doc('subjects/'+sid).update({toc:[...(s.toc||[]),...toc],import:{state:'salvando',mode:'add',newIds,done:0,total:toc.length,error:''},...(b.same?{source:{imported:[...new Set([...(s.source.imported||[]),...sel])]}}:{})});
+      await db.doc('subjects/'+sid).update({toc:[...(s.toc||[]),...toc],import:{state:'salvando',mode:ref?'ref':'add',newIds,done:0,total:toc.length,error:''},...(b.same&&!ref?{source:{imported:[...new Set([...(s.source.imported||[]),...sel])]}}:{})});
     }
-    for(const c of chunks)await db.doc('chunks/'+sid+'--c'+c.n).set({subject:sid,n:c.n,title:c.title,secs:c.secs,p0:c.p0,p1:c.p1,unit:b.unit,book:bt,text:c.text});
+    for(const c of chunks)await db.doc('chunks/'+sid+'--c'+c.n).set({subject:sid,n:c.n,title:c.title,secs:c.secs,p0:c.p0,p1:c.p1,unit:b.unit,book:bt,...(ref?{role:'ref'}:{}),text:c.text});
     await db.doc('subjects/'+sid).update({import:{state:'resumindo'}});
-    book=null;addTo=null;busy=false;go('a-'+sid);runImport(sid);
+    book=null;addTo=null;addPurpose='chapters';busy=false;go('a-'+sid);runImport(sid);
   }catch(e){busy=false;genErr='Não consegui salvar o livro: '+(e.message||e.code||e);newKey='';render()}
 }
 async function runImport(sid){
@@ -555,7 +566,22 @@ async function runImport(sid){
       await Promise.all([worker(),worker()]);if(fail)throw fail;
       state='montando';setImp({state,done,total:cs.length});
     }
-    if(state==='montando'){
+    if(state==='montando'&&im.mode==='ref'){
+      const its=itemsOf(sid);if(!its.length)throw new Error('O assunto ainda não tem itens no roadmap para ligar ao livro.');
+      const useful=cs.filter(c=>c.conceitos?.length);if(!useful.length)throw new Error('A IA não encontrou conteúdo técnico nos capítulos escolhidos.');
+      const key=i=>i.id.slice(sid.length+2),byKey={};for(const c of cs)byKey['c'+c.n]=c.id;
+      const r=await sample.json('O aluno estuda “'+sd.name+'”. Objetivo: '+(sd.goal||'')+'\nEle adicionou o livro “'+(useful[0].book||'')+'” como MATERIAL DE APOIO: o foco continua sendo o roadmap dele, e o livro serve para trazer contexto, boas práticas e exemplos realistas aos exercícios.\n\nItens do roadmap (id: nome · descrição):\n'+its.map(i=>key(i)+': '+i.name+' · '+(i.description||'')).join('\n')+'\n\nCapítulos do livro (id, título, resumo, conceitos):\n'+useful.map(c=>'[c'+c.n+'] '+c.title+'\nResumo: '+c.resumo+'\nConceitos: '+c.conceitos.map(x=>x.nome).join('; ')).join('\n\n')+
+        '\n\n1) Para cada item, indique os capítulos (no máximo 2) que têm contexto, práticas ou exemplos úteis para exercícios sobre ele. Deixe de fora itens sem nenhum capítulo realmente relevante; não force ligações.\n2) Se o livro trouxer conceitos ou práticas que fazem sentido para o OBJETIVO do aluno e que o roadmap ainda não cobre, sugira de 0 a 8 itens novos (um conceito ou habilidade por item). Só sugira o que for claramente útil para esse objetivo; não transforme o roadmap num resumo do livro. Use um módulo existente quando couber. Pré-requisitos podem citar ids de itens existentes.\nResponda APENAS com JSON: {"vinculos":{"<id do item>":["c3"]},"novos":[{"id":"slug-curto","nome":string,"descricao":"uma frase sobre o que dominar","modulo":string,"prereqs":["ids"],"fontes":["c3"],"motivo":"por que vale para o objetivo"}]}',{modelTier:'default'});
+      let linked=0;
+      for(const i of its){const ids=(r?.vinculos?.[key(i)]||[]).map(x=>byKey[String(x).replace(/[^c0-9]/g,'')]).filter(Boolean).slice(0,2);if(!ids.length)continue;
+        const refs=[...new Set([...(i.refs||[]),...ids])].slice(-4);await db.doc('items/'+i.id).update({refs});linked++}
+      const map={};for(const i of its)map[key(i)]=i.id;let order=Math.max(0,...its.map(i=>i.order||0))+1,created=0;
+      for(const n of (Array.isArray(r?.novos)?r.novos:[]).slice(0,8)){if(!n?.nome)continue;let k=slug(n.id||n.nome);while(map[k])k+='-2';map[k]=sid+'--'+k;
+        const src=(n.fontes||[]).map(x=>byKey[String(x).replace(/[^c0-9]/g,'')]).filter(Boolean).slice(0,2);
+        await db.doc('items/'+map[k]).set({subject:sid,module:String(n.modulo||'Do livro de referência'),name:String(n.nome),description:String(n.descricao||''),why:String(n.motivo||''),origin:'ref',kind:'base',prereqs:(n.prereqs||[]).map(p=>map[slug(p)]).filter(id=>id&&id!==map[k]),sources:src,order:order++,status:'novo',mastery:0,interval:0,ease:2.5,lapses:0,history:[]});created++}
+      setImp({state:'pronto',mode:'ref',done:cs.length,total:cs.length,added:linked,created});
+    }
+    if(state==='montando'&&im.mode!=='ref'){
       const useful=cs.filter(c=>c.conceitos?.length);if(!useful.length)throw new Error('A IA não encontrou conteúdo técnico nos capítulos escolhidos.');
       const prev=add?itemsOf(sid):[];const exKey={};for(const i of prev)exKey[i.id.slice(sid.length+2)]=i.id;
       const chap=useful.map(c=>'[c'+c.n+'] '+c.title+(c.unit==='p'?' (p. '+c.p0+'–'+c.p1+')':'')+'\nResumo: '+c.resumo+'\nConceitos: '+c.conceitos.map(x=>x.nome).join('; ')).join('\n\n');
@@ -580,9 +606,15 @@ async function runImport(sid){
   }finally{await wq;importing.delete(sid);soft()}
 }
 async function materialFor(its,budget){
-  const parts=[],per=Math.floor(budget/Math.max(1,its.length));
-  for(const i of its){const id=(i.sources||[])[0];if(!id)continue;try{const d=await db.doc('chunks/'+id).get();if(!d.exists)continue;const c=d.data();parts.push('### '+(c.book?c.book+' — ':'')+c.title+(c.unit==='p'?' (p. '+c.p0+'–'+c.p1+')':'')+', usado para o item “'+i.name+'”\n'+excerpt(String(c.text||''),i,per))}catch(e){}}
-  return parts.join('\n\n');
+  const parts=[];let src=false,ref=false;const per=Math.floor(budget/Math.max(1,its.length));
+  const get=async id=>{try{const d=await db.doc('chunks/'+id).get();return d.exists?d.data():null}catch(e){return null}};
+  const lab=c=>(c.book?c.book+' — ':'')+c.title+(c.unit==='p'?' (p. '+c.p0+'–'+c.p1+')':'');
+  for(const i of its){
+    const sId=(i.sources||[])[0],rIds=(i.refs||[]).slice(-2);const rb=sId?(rIds.length?Math.floor(per*0.4/rIds.length):0):Math.floor(per/Math.max(1,rIds.length));
+    if(sId){const c=await get(sId);if(c){src=true;parts.push('### FONTE do item “'+i.name+'”: '+lab(c)+'\n'+excerpt(String(c.text||''),i,per-rb*rIds.length))}}
+    for(const id of rIds){const c=await get(id);if(c){ref=true;parts.push('### APOIO para o item “'+i.name+'”: '+lab(c)+'\n'+excerpt(String(c.text||''),i,rb))}}
+  }
+  return {text:parts.join('\n\n'),src,ref};
 }
 
 /* ---------- IA: roadmap ---------- */
@@ -617,9 +649,10 @@ async function generate(sid,mode,ids){
   prompt+='\nEvite repetir exercícios recentes: '+(recent.join('; ')||'nenhum')+'.\nEscolha o formato que melhor treina o item: escrever código ou comandos, query, explicar um conceito com as próprias palavras, projetar um sistema, analisar um cenário ou depurar um problema. A resposta deve caber num campo de texto. Se, e somente se, o exercício for uma query SQL, inclua schema_sql (CREATE TABLE + INSERT compatíveis com SQLite, até 4 tabelas, até 15 linhas cada, com casos de borda) para o aluno executar; caso contrário, schema_sql vazio.\nResponda APENAS com JSON: {"titulo":string curto,"enunciado":string em português com todo o contexto necessário e o que exatamente deve ser entregue,"schema_sql":string,"resposta_referencia":string,"criterios":[strings: o que a correção deve verificar],"minutos_esperados":número}';
   try{
     let ex=null,err='';
-    const mat=await materialFor(its,mode==='learn'?60000:45000);if(!busy)return;
-    if(mat)prompt+='\n\nMATERIAL DE REFERÊNCIA (trechos do livro):\n'+mat+'\n\nBaseie o exercício nesse material: use os conceitos, a terminologia e o tipo de exemplo do livro. O aluno deve conseguir resolver com o que esses trechos ensinam. Responda APENAS com o JSON pedido acima.';
-    const fonte=its.filter(i=>i.sources?.length&&s.toc).map(i=>{const t=s.toc.find(t=>t.id===i.sources[0]);return t?(t.book||s.source?.title||s.name)+': '+srcLabel(t,s.source?.unit):''}).filter(Boolean);
+    const M=await materialFor(its,mode==='learn'?60000:45000);if(!busy)return;const mat=M.text;
+    if(mat)prompt+='\n\nMATERIAL DE LIVRO:\n'+mat+'\n\n'+(M.src?'Trechos marcados como FONTE são a base do item: use os conceitos, a terminologia e o tipo de exemplo do livro; o aluno deve conseguir resolver com o que eles ensinam. ':'')+(M.ref?'Trechos marcados como APOIO são contexto adicional: use-os para trazer cenários realistas, boas práticas e exemplos do livro, mas mantenha o exercício focado no item e no objetivo do aluno, não no livro. ':'')+'Responda APENAS com o JSON pedido acima.';
+    const lab=id=>{const t=s.toc?.find(t=>t.id===id);return t?(t.book||s.source?.title||s.name)+': '+srcLabel(t,s.source?.unit):''};
+    const fonte=[...its.flatMap(i=>(i.sources||[]).slice(0,1).map(lab)),...its.flatMap(i=>(i.refs||[]).slice(-2).map(id=>{const l=lab(id);return l?'apoio, '+l:''}))].filter(Boolean);
     for(let k=0;k<2&&!ex;k++){
       const r=await sample.json(prompt+(err?'\nA tentativa anterior falhou: '+err+'. Corrija.':''),{modelTier:'default'});
       if(!busy)return;
@@ -643,7 +676,7 @@ async function grade(ex){
     const s=subj(ex.subject)||{name:'',goal:''},ids=exItems(ex),learn=ex.mode==='learn';
     let cmp=null;if((ex.schema_sql||'').trim()){await getSQL();cmp=compare(ex.schema_sql,ex.solution,exRef(ex))}
     const its=ids.map(id=>itm(id)||{id,name:id});
-    const prompt='Você é um corretor rigoroso de "'+s.name+'". Corrija a resposta do aluno.\n\nENUNCIADO:\n'+ex.enunciado+(ex.schema_sql?'\n\nSCHEMA (SQLite):\n'+ex.schema_sql:'')+(ex.material?'\n\nTRECHO DO LIVRO EM QUE O EXERCÍCIO SE BASEIA:\n'+ex.material:'')+'\n\nRESPOSTA DE REFERÊNCIA:\n'+exRef(ex)+'\n\nCRITÉRIOS:\n'+((ex.criterios||[]).join('\n')||'(não informados)')+'\n\nRESPOSTA DO ALUNO:\n'+ex.solution+
+    const prompt='Você é um corretor rigoroso de "'+s.name+'". Corrija a resposta do aluno.\n\nENUNCIADO:\n'+ex.enunciado+(ex.schema_sql?'\n\nSCHEMA (SQLite):\n'+ex.schema_sql:'')+(ex.material?'\n\nTRECHOS DE LIVRO USADOS NO EXERCÍCIO (FONTE = base do item; APOIO = contexto adicional):\n'+ex.material:'')+'\n\nRESPOSTA DE REFERÊNCIA:\n'+exRef(ex)+'\n\nCRITÉRIOS:\n'+((ex.criterios||[]).join('\n')||'(não informados)')+'\n\nRESPOSTA DO ALUNO:\n'+ex.solution+
     (cmp?'\n\nCOMPARAÇÃO AUTOMÁTICA DO RESULTADO DA QUERY: '+cmp.st+(cmp.msg?' ('+cmp.msg+')':'')+(cmp.rows!=null?' · aluno '+cmp.rows+' linhas, referência '+cmp.exp:''):'')+
     '\n\nUma resposta diferente da referência pode estar certa. Avalie cada item separadamente:\n'+its.map(i=>'- id "'+i.id+'": '+i.name+(learn?' · domínio atual '+(+i.mastery||0)+'/100 · notas anteriores: '+((i.history||[]).slice(-5).map(h=>h.grade).join(',')||'nenhuma'):'')).join('\n')+
     '\nEscala por item: 5 = correto e completo, com domínio claro; 4 = correto com pequenos deslizes; 3 = chegou lá com erros ou de forma frágil; 0-2 = errou o conceito. Não considere tempo nem dificuldade percebida.'+
@@ -688,11 +721,18 @@ const reopen=sel=>{render();const b=document.querySelector(sel);b?.closest('deta
 document.addEventListener('click',async ev=>{
   for(const m of document.querySelectorAll('details.menu[open]'))if(!m.contains(ev.target))m.removeAttribute('open');
   const el=ev.target.closest('button');if(!el||el.disabled)return;const ex=current(),d=el.dataset;
-  if(d.nav!==undefined){addTo=null;if(d.nav==='novo'){book=null;genErr=''}go(d.nav);return}
+  if(d.nav!==undefined){addTo=null;addPurpose='chapters';if(d.nav==='novo'){book=null;genErr=''}go(d.nav);return}
   if(d.nm){if(busy)return;newMode=d.nm;genErr='';render();return}
   if(d.repick!==undefined){book=null;genErr='';render();return}
   if(d.selall!==undefined||d.selnone!==undefined){document.querySelectorAll('#bf input[name=sec]:not(:disabled)').forEach(x=>x.checked=d.selall!==undefined);updEst();return}
-  if(d.addch){if(busy)return;addTo=d.addch;newMode='book';book=null;genErr='';newKey='';go('novo');return}
+  if(d.addref){if(busy)return;addTo=d.addref;addPurpose='ref';newMode='book';book=null;genErr='';newKey='';go('novo');return}
+  if(d.delref!==undefined){const sid=route().slice(2),sj=subj(sid),bk=d.delref,k='r'+bk;if(!sj)return;
+    if(arm.has(k)){arm.delete(k);const ids=(sj.toc||[]).filter(t=>t.role==='ref'&&t.book===bk).map(t=>t.id);
+      await db.doc('subjects/'+sid).update({toc:(sj.toc||[]).filter(t=>!ids.includes(t.id))});
+      for(const i of itemsOf(sid))if((i.refs||[]).some(x=>ids.includes(x)))await db.doc('items/'+i.id).update({refs:i.refs.filter(x=>!ids.includes(x))});
+      for(const id of ids)await db.doc('chunks/'+id).delete()}
+    else{arm.add(k);render();setTimeout(()=>{if(arm.delete(k))soft()},4000)}return}
+  if(d.addch){if(busy)return;addPurpose='chapters';addTo=d.addch;newMode='book';book=null;genErr='';newKey='';go('novo');return}
   if(d.imp){runImport(d.imp);return}
   if(d.exit!==undefined){if(busy==='gen'){busy=false;genMsg=''}genErr='';if(!current())lastId=null;pauseClock(true);location.hash=backTo.slice(1)||'inicio';return}
   if(d.rev){const ids=dueOf(d.rev).slice(0,3).map(i=>i.id);generate(d.rev,'review',ids);return}
