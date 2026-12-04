@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Adicionado
+- **Assistente de IA**: caixa na tela Hoje e janela flutuante em qualquer tela (botão "Assistente" ou Ctrl+K). Você escreve o pedido ("quero estudar arquitetura de software com exercícios práticos de projetar sistemas") e a IA executa usando as ferramentas da plataforma: listar e detalhar assuntos, criar assunto com roadmap, ajustar objetivo e preferências, acrescentar itens, ver o que vence hoje, iniciar exercício, buscar materiais, analisar progresso, abrir páginas e pedir um livro. Mostra os passos ao vivo, tem botão Parar e termina com botões de atalho. Não apaga nada.
+- **Preferências de exercício por assunto** ("Exercícios: …" na página do assunto, editável, e campo opcional ao criar o assunto). Valem para toda geração e correção daquele assunto e influenciam o roadmap.
+- **Diagramas Mermaid**: blocos ```mermaid na resposta viram desenho ao vivo enquanto você escreve (botão "Inserir diagrama" com um modelo). A IA pede diagramas em exercícios de arquitetura, fluxos e modelagem, avalia a estrutura deles na correção e pode incluir diagrama na resposta sugerida. Diagramas também aparecem no resultado.
+
+### Alterado
+- Criar assunto por objetivo usa a mesma rotina do assistente.
+
 ## [1.1.0] - 2026-12-04
 
 ### Adicionado
