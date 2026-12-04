@@ -4,6 +4,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Adicionado
+- Criar assunto a partir de um livro em PDF (com texto selecionável) ou EPUB. A página lê o arquivo no navegador, divide pelo sumário (ou em blocos de 20 páginas, se não houver sumário), a IA resume cada parte e monta o roadmap ligado aos capítulos e páginas de origem.
+- Importação retomável: se parar (limite de uso, aba fechada), continua de onde estava pela página do assunto.
+- Campo "Foco" opcional ao importar um livro.
+- Exercícios e correções de itens vindos de livro usam trechos do próprio capítulo; o exercício mostra "Baseado em: livro, capítulo, páginas".
+- Cada item mostra a fonte (capítulo e páginas).
+
+### Alterado
+- Apagar um assunto também apaga os capítulos do livro salvos no banco.
+
 ## [1.0.0] - 2026-12-04
 
 Primeira versão versionada.
