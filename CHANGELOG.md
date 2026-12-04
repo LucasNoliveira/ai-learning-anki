@@ -4,6 +4,19 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Adicionado
+- **Assistente de IA**: caixa na tela Hoje e janela flutuante em qualquer tela (botão "Assistente" ou Ctrl+K). Você escreve o pedido ("quero estudar arquitetura de software com exercícios práticos de projetar sistemas") e a IA executa usando as ferramentas da plataforma: listar e detalhar assuntos, criar assunto com roadmap, ajustar objetivo e preferências, acrescentar itens, ver o que vence hoje, iniciar exercício, buscar materiais, analisar progresso, abrir páginas e pedir um livro. Mostra os passos ao vivo, tem botão Parar e termina com botões de atalho. Não apaga nada.
+- **IA dentro do assunto**: barra "Peça algo à IA sobre…" na página do assunto, com sugestões ("deixe os exercícios mais práticos", "onde eu mais erro", "exercício estilo entrevista", "o que falta no roadmap"). Abre o assistente já no contexto do assunto.
+- Novas ferramentas do assistente: editar itens (nome, descrição, módulo), reagendar revisões, ler o histórico de exercícios, ler o trecho do livro ligado a um item para explicar o conceito, e pedidos pontuais para o próximo exercício (ex.: "estilo entrevista") sem mudar as preferências. Ao acrescentar uma preferência, o assistente mantém as que já existiam.
+- Mudanças que mexem no progresso (remover itens, marcar como já sabido, recomeçar itens) chegam como proposta com botão "Confirmar"; nada é aplicado sem o seu clique.
+- **Pedir dica** durante o exercício: a dica destrava o próximo passo sem entregar a resposta. As dicas ficam salvas, vão para a correção e, na revisão, tiram 1 ponto de uma nota 4 ou 5.
+- **Dúvida sobre a correção**: depois do resultado, pergunte por que algo está errado ou peça outro exemplo; as respostas ficam salvas no exercício.
+- **Preferências de exercício por assunto** ("Exercícios: …" na página do assunto, editável, e campo opcional ao criar o assunto). Valem para toda geração e correção daquele assunto e influenciam o roadmap.
+- **Diagramas Mermaid**: blocos ```mermaid na resposta viram desenho ao vivo enquanto você escreve (botão "Inserir diagrama" com um modelo). A IA pede diagramas em exercícios de arquitetura, fluxos e modelagem, avalia a estrutura deles na correção e pode incluir diagrama na resposta sugerida. Diagramas também aparecem no resultado.
+
+### Alterado
+- Criar assunto por objetivo usa a mesma rotina do assistente.
+
 ## [1.1.0] - 2026-12-04
 
 ### Adicionado
