@@ -105,13 +105,18 @@ details.h pre{background:var(--soft);padding:12px;border-radius:8px;font-size:14
 .filter{display:flex;gap:8px;align-items:center}.filter select{width:auto}
 .tabs2{display:inline-flex;gap:4px;padding:4px;border-radius:10px;background:var(--card);border:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
 .tabs2 button{background:transparent;color:var(--mut);border:0;min-height:40px;font-weight:500}.tabs2 button[aria-selected=true]{background:var(--ink);color:var(--bg);font-weight:600}
-.drop{display:grid;place-items:center;gap:6px;text-align:center;padding:clamp(28px,6vw,56px) 16px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;background:var(--soft)}
+.drop{position:relative;display:grid;place-items:center;gap:6px;text-align:center;padding:clamp(28px,6vw,56px) 16px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;background:var(--soft)}
 .drop:hover,.drop.over{border-color:var(--ink)}.drop input{position:absolute;width:1px;height:1px;opacity:0}.drop:focus-within{outline:3px solid var(--red);outline-offset:2px}
-.bookh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.toc{max-height:260px;overflow:auto;margin:8px 0 0;padding-left:22px}
+.bookh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.chs{border:0;padding:0;margin:0;min-width:0}.chs legend{font-weight:600;padding:0;margin-bottom:8px}.chbar{display:flex;gap:8px;margin-bottom:8px}
+.chlist{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.ch{display:grid!important;grid-template-columns:22px minmax(0,1fr) auto;gap:10px!important;align-items:center;padding:10px 12px;border-top:1px solid var(--line);font-weight:400!important;cursor:pointer}
+.ch:first-child{border-top:0}.ch:hover{background:var(--soft)}.ch input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--ink)}.ch .mut{white-space:nowrap}.ch.dn{opacity:.55;cursor:default}
 .steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}.steps li{display:flex;gap:10px;align-items:center;color:var(--mut)}
 .steps li::before{content:'';width:14px;height:14px;border-radius:50%;border:2px solid var(--line);flex:none}.steps li.done{color:var(--ink)}.steps li.done::before{background:var(--ok);border-color:var(--ok)}
 .steps li.now{color:var(--ink);font-weight:600}.steps li.now::before{border-color:var(--mid);background:conic-gradient(var(--mid) 50%,transparent 0)}
-.src{font-size:13px;color:var(--mut);margin-top:2px}.srcline{font-size:14px;color:var(--mut);margin:6px 0 0}
+.src{font-size:13px;color:var(--mut);margin-top:2px}.srcline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:14px;color:var(--mut);margin:8px 0 0}
+.imp{margin:18px 0}
 </style>
 
 <style>
@@ -244,58 +249,66 @@ function pgHome(){
 }
 function pgSubjects(){
   return '<div class="page"><div class="ph"><h1>Assuntos</h1><button data-nav="novo">Novo assunto</button></div>'+(subjects.length?'<div class="cards">'+subjects.map(s=>{const c=counts(s.id);
-    return '<a class="card scard" href="#a-'+esc(s.id)+'"><h3>'+esc(s.name)+'</h3><p class="goal">'+esc(s.goal)+'</p>'+barHTML(c)+legendHTML(c)+(s.import&&s.import.state!=='pronto'?'<span class="duetag" style="color:var(--mid)">'+(importing.has(s.id)?'Importando livro…':'Importação pausada')+'</span>':c.due?'<span class="duetag">'+plural(c.due,'item para revisar hoje','itens para revisar hoje')+'</span>':'')+'</a>'}).join('')+'</div>':'<div class="card empty"><h2>Nenhum assunto ainda</h2><p class="mut">Crie o primeiro e a IA monta o roadmap.</p><button data-nav="novo">Criar assunto</button></div>')+'</div>';
+    return '<a class="card scard" href="#a-'+esc(s.id)+'"><h3>'+esc(s.name)+'</h3><p class="goal">'+esc(s.goal)+'</p>'+barHTML(c)+legendHTML(c)+(s.import&&s.import.state!=='pronto'?'<span class="duetag" style="color:var(--mid)">'+(importing.has(s.id)?'Importando capítulos…':'Importação pausada')+'</span>':c.due?'<span class="duetag">'+plural(c.due,'item para revisar hoje','itens para revisar hoje')+'</span>':'')+'</a>'}).join('')+'</div>':'<div class="card empty"><h2>Nenhum assunto ainda</h2><p class="mut">Crie o primeiro e a IA monta o roadmap.</p><button data-nav="novo">Criar assunto</button></div>')+'</div>';
 }
 function renderNew(app){
-  const key=[newMode,busy,!!book,genErr,!!sample].join('|');
+  const tgt=addTo&&subj(addTo);if(addTo&&!tgt)addTo=null;
+  const key=[newMode,busy,book?book.fp:'',genErr,!!sample,addTo].join('|');
   if(key===newKey&&app.querySelector('.newp'))return;newKey=key;
-  const tabs='<div class="tabs2" role="tablist"><button role="tab" data-nm="goal" aria-selected="'+(newMode==='goal')+'">Descrever um objetivo</button><button role="tab" data-nm="book" aria-selected="'+(newMode==='book')+'">A partir de um livro</button></div>';
-  const head='<div class="page newp"><div class="crumb"><a href="#assuntos">Assuntos</a> / Novo</div><div class="ph"><h1>Novo assunto</h1></div>'+tabs;
+  const mode=addTo?'book':newMode;
+  const tabs=addTo?'':'<div class="tabs2" role="tablist"><button role="tab" data-nm="goal" aria-selected="'+(mode==='goal')+'">Descrever um objetivo</button><button role="tab" data-nm="book" aria-selected="'+(mode==='book')+'">A partir de um livro</button></div>';
+  const head='<div class="page newp"><div class="crumb"><a href="#assuntos">Assuntos</a> / '+(tgt?'<a href="#a-'+esc(tgt.id)+'">'+esc(tgt.name)+'</a> / Adicionar capítulos':'Novo')+'</div><div class="ph"><h1>'+(tgt?'Adicionar capítulos':'Novo assunto')+'</h1></div>'+tabs;
   const err=genErr?'<p class="msg err">'+esc(genErr)+'</p>':'';const noAI=sample?'':'<p class="mut small" style="margin:0">A IA não está disponível nesta visualização. Abra a página no claude.ai ou peça pelo chat.</p>';
   const lvl='<label>Seu nível hoje<select name="level"><option value="iniciante">Iniciante, nunca estudei</option><option value="básico">Sei o básico</option><option value="intermediário">Intermediário</option><option value="avançado">Avançado, quero aprofundar</option></select></label>';
-  if(busy==='roadmap'||busy==='save'){app.innerHTML=head+'<div class="card empty"><div class="spin"></div><h2>'+(busy==='save'?'Salvando o livro…':'Montando seu roadmap…')+'</h2><p class="mut">'+(busy==='save'?'Guardando os capítulos no seu banco. Em seguida a IA começa a ler.':'A IA está dividindo o assunto em módulos, itens e combinações. Isso leva alguns segundos.')+'</p></div></div>';return}
-  if(newMode==='goal'){
+  const cancel='<button type="button" class="sec" data-nav="'+(tgt?'a-'+esc(tgt.id):'assuntos')+'">Cancelar</button>';
+  if(busy==='roadmap'||busy==='save'){app.innerHTML=head+'<div class="card empty"><div class="spin"></div><h2>'+(busy==='save'?'Salvando os capítulos…':'Montando seu roadmap…')+'</h2><p class="mut">'+(busy==='save'?'Guardando o texto no seu banco. Em seguida a IA começa a ler.':'A IA está dividindo o assunto em módulos, itens e combinações. Isso leva alguns segundos.')+'</p></div></div>';return}
+  if(mode==='goal'){
     app.innerHTML=head+'<div class="card"><form class="form" id="nf">'+
     '<label>Nome<input name="name" required placeholder="Ex.: Docker"></label>'+
     '<label>Objetivo <span>O que você quer conseguir fazer quando dominar o assunto. Quanto mais concreto, melhor o roadmap.</span><textarea name="goal" required placeholder="Ex.: containerizar uma API Node com Postgres, entender redes e volumes e montar um docker-compose para desenvolvimento."></textarea></label>'+lvl+
-    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button'+(sample?'':' disabled')+'>Gerar roadmap</button><button type="button" class="sec" data-nav="assuntos">Cancelar</button></div>'+noAI+err+'</form></div></div>';return;
+    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button'+(sample?'':' disabled')+'>Gerar roadmap</button>'+cancel+'</div>'+noAI+err+'</form></div></div>';return;
   }
   if(busy==='read'){app.innerHTML=head+'<div class="card empty"><div class="spin"></div><h2>Lendo o livro</h2><p class="mut" id="rdp">'+esc(readMsg)+'</p><p class="mut small">Tudo acontece aqui no seu navegador. Livros grandes levam até um minuto.</p></div></div>';return}
   if(!book){
-    app.innerHTML=head+'<div class="card"><label class="drop" id="drop"><input type="file" id="bfile" accept=".pdf,.epub,application/pdf,application/epub+zip"><b>Escolha ou arraste um livro</b><span class="mut small">PDF com texto selecionável ou EPUB. O arquivo é lido no seu navegador.</span></label>'+err+
-    '<details class="help" style="margin-top:16px"><summary>Como funciona</summary><p class="small">A página separa o livro em capítulos (pelo sumário do PDF ou do EPUB), a IA lê cada capítulo e monta um roadmap ligado às páginas de origem. Os exercícios usam trechos do próprio livro. Num livro de 300 páginas isso leva de 5 a 15 minutos e consome do seu plano o equivalente a umas 10 a 15 mensagens longas, só uma vez.</p><p class="small" style="margin:0">PDFs escaneados (páginas em imagem) ainda não são suportados.</p></details></div></div>';return;
+    app.innerHTML=head+'<div class="card">'+(tgt?'<p style="margin:0 0 14px">Envie de novo o arquivo de <b>'+esc(tgt.source?.title||tgt.name)+'</b> para escolher os próximos capítulos, ou outro livro para complementar o assunto.</p>':'')+
+    '<label class="drop" id="drop"><input type="file" id="bfile" accept=".pdf,.epub,application/pdf,application/epub+zip"><b>Escolha ou arraste um livro</b><span class="mut small">PDF com texto selecionável ou EPUB. O arquivo é lido no seu navegador e não é guardado; só o texto dos capítulos escolhidos.</span></label>'+err+
+    '<details class="help" style="margin-top:16px"><summary>Como funciona</summary><p class="small">A página separa o livro em capítulos (pelo sumário do PDF ou do EPUB) e você escolhe quais importar: um, vários ou todos. A IA lê cada capítulo escolhido e monta o roadmap ligado às páginas de origem. Os exercícios usam trechos do próprio livro. Dá para importar mais capítulos depois, pela página do assunto.</p><p class="small" style="margin:0">Cada capítulo custa mais ou menos uma mensagem longa do seu plano. PDFs escaneados (páginas em imagem) ainda não são suportados.</p></details></div></div>';return;
   }
-  const n=book.chunks.length,mins=Math.max(2,Math.round(n*0.6+2));
-  app.innerHTML=head+'<div class="card"><div class="bookh"><div><b>'+esc(book.title||book.file)+'</b><div class="mut small">'+esc(book.file)+' · '+(book.kind==='pdf'?book.pages+' páginas':'cerca de '+book.pages+' páginas')+' · '+plural(n,'parte','partes')+(book.outline?' pelo sumário':' por blocos de páginas (sem sumário)')+'</div></div><button class="sec sm" data-repick>Trocar arquivo</button></div>'+
-  '<details style="margin:12px 0 18px"><summary class="small" style="cursor:pointer;font-weight:600">Ver as '+n+' partes encontradas</summary><ol class="small toc">'+book.chunks.map(c=>'<li>'+esc(c.title)+(book.unit==='p'?' <span class="mut">p. '+c.p0+'–'+c.p1+'</span>':'')+'</li>').join('')+'</ol></details>'+
-  '<form class="form" id="bf"><label>Nome do assunto<input name="name" required value="'+esc(book.title||book.file.replace(/\.[^.]+$/,''))+'"></label>'+
-  '<label>Foco <span>Opcional. Diga o que mais importa para você, ex.: “índices e transações; posso pular a parte de administração”.</span><textarea name="focus" placeholder="Deixe em branco para cobrir o livro todo."></textarea></label>'+lvl+
-  '<p class="mut small" style="margin:0">Estimativa: '+(n+1)+' chamadas à IA, cerca de '+mins+' minutos. Você pode sair desta página: a importação continua de onde parou.</p>'+
-  '<div style="display:flex;gap:10px;flex-wrap:wrap"><button'+(sample?'':' disabled')+'>Importar livro</button><button type="button" class="sec" data-nav="assuntos">Cancelar</button></div>'+noAI+err+'</form></div></div>';
+  const nDone=book.done.size;
+  app.innerHTML=head+'<div class="card"><div class="bookh"><div><b>'+esc(book.title||book.file)+'</b><div class="mut small">'+esc(book.file)+' · '+(book.kind==='pdf'?book.pages+' páginas':'cerca de '+book.pages+' páginas')+' · '+plural(book.sections.length,'capítulo','capítulos')+(book.outline?' pelo sumário':' por blocos de 20 páginas (sem sumário)')+(nDone?' · '+nDone+' já importados':'')+'</div></div><button class="sec sm" data-repick>Trocar arquivo</button></div>'+
+  (tgt&&!book.same?'<p class="msg">Este arquivo é diferente do livro original do assunto. Os capítulos escolhidos entram como material complementar.</p>':'')+
+  '<form class="form" id="bf" style="margin-top:18px"><fieldset class="chs"><legend>Capítulos para importar</legend><div class="chbar"><button type="button" class="sm sec" data-selall>Todos</button><button type="button" class="sm sec" data-selnone>Nenhum</button></div><div class="chlist">'+
+  book.sections.map((x,i)=>{const dn=book.done.has(i);return '<label class="ch'+(dn?' dn':'')+'"><input type="checkbox" name="sec" value="'+i+'"'+(dn?' disabled':'')+(book.sel.has(i)?' checked':'')+'><span class="cht">'+esc(x.title)+'</span><span class="mut small">'+(book.unit==='p'?'p. '+x.p0+'–'+x.p1:'')+(dn?' · já importado':'')+'</span></label>'}).join('')+
+  '</div><p class="mut small" id="est" style="margin:10px 0 0"></p></fieldset>'+
+  (tgt?'':'<label>Nome do assunto<input name="name" required value="'+esc(book.title||book.file.replace(/\.[^.]+$/,''))+'"></label><label>Foco <span>Opcional. Diga o que mais importa para você, ex.: “índices e transações; posso pular a parte de administração”.</span><textarea name="focus" placeholder="Deixe em branco para cobrir os capítulos escolhidos por igual."></textarea></label>'+lvl)+
+  '<p class="mut small" style="margin:0">Você pode sair desta página durante a importação: ela continua de onde parou.</p>'+
+  '<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit">'+(tgt?'Adicionar capítulos':'Importar livro')+'</button>'+cancel+'</div>'+noAI+err+'</form></div></div>';
+  updEst();
 }
 function importCard(s){
-  const im=s.import||{},run=importing.has(s.id),pct=im.total?Math.round(100*(im.done||0)/im.total):0;
-  const steps=[['salvando','Guardar capítulos'],['resumindo','IA lê cada capítulo'+(im.total?' ('+(im.done||0)+' de '+im.total+')':'')],['montando','Montar o roadmap']];
+  const im=s.import||{},run=importing.has(s.id),pct=im.total?Math.round(100*(im.done||0)/im.total):0,add=im.mode==='add';
+  const steps=[['salvando','Guardar capítulos'],['resumindo','IA lê cada parte'+(im.total?' ('+(im.done||0)+' de '+im.total+')':'')],['montando',add?'Acrescentar itens ao roadmap':'Montar o roadmap']];
   const idx=steps.findIndex(x=>x[0]===im.state);
-  return '<div class="card imp"><h2 style="font-size:22px;margin-bottom:6px">'+(run?'Importando o livro…':im.error?'A importação parou':'Importação pausada')+'</h2><p class="mut small" style="margin:0 0 14px">'+(run?'Pode navegar pela plataforma, mas mantenha esta aba aberta até terminar.':'O que já foi lido está salvo. Continue de onde parou.')+'</p>'+
+  return '<div class="card imp"><h2 style="font-size:22px;margin-bottom:6px">'+(run?(add?'Adicionando capítulos…':'Importando o livro…'):im.error?'A importação parou':'Importação pausada')+'</h2><p class="mut small" style="margin:0 0 14px">'+(run?'Pode navegar pela plataforma, mas mantenha esta aba aberta até terminar.':'O que já foi lido está salvo. Continue de onde parou.')+'</p>'+
   '<ol class="steps">'+steps.map((x,i)=>'<li class="'+(i<idx?'done':i===idx?'now':'')+'">'+esc(x[1])+'</li>').join('')+'</ol>'+
   '<div class="bar" style="margin:12px 0"><i class="b-rev" style="width:'+(im.state==='montando'?100:pct)+'%"></i></div>'+
   (im.error?'<p class="msg err">'+esc(im.error)+'</p>':'')+(run?'<div class="spin" style="margin:14px 0 0"></div>':'<div style="margin-top:14px"><button data-imp="'+esc(s.id)+'"'+(sample?'':' disabled')+'>Continuar importação</button></div>')+'</div>';
 }
 function pgSubject(s){
-  const srcLine=s.source?'<p class="srcline">Baseado no livro <b>'+esc(s.source.title)+'</b>'+(s.source.kind==='pdf'?' · '+s.source.pages+' páginas':'')+'</p>':'';
+  const imping=s.import&&s.import.state!=='pronto',sec=s.source?.sections;
+  const srcLine=s.source?'<div class="srcline"><span>Baseado no livro <b>'+esc(s.source.title)+'</b>'+(s.source.kind==='pdf'?' · '+s.source.pages+' páginas':'')+(sec?' · '+(s.source.imported||[]).length+' de '+sec.length+' capítulos importados':'')+'</span>'+(!imping&&sec?'<button class="sm sec" data-addch="'+esc(s.id)+'">Adicionar capítulos</button>':'')+'</div>':'';
   const delMenu='<details class="menu"><summary aria-label="Opções do assunto">···</summary><div class="pop"><button class="danger" data-dels="'+esc(s.id)+'">'+(arm.has('s'+s.id)?'Confirmar: apagar tudo':'Apagar assunto')+'</button></div></details>';
-  if(s.import&&s.import.state!=='pronto')return '<div class="page"><div class="crumb"><a href="#assuntos">Assuntos</a> / '+esc(s.name)+'</div><div class="ph"><div><h1>'+esc(s.name)+'</h1>'+srcLine+'</div>'+delMenu+'</div>'+importCard(s)+'</div>';
+  if(imping&&s.import.mode!=='add')return '<div class="page"><div class="crumb"><a href="#assuntos">Assuntos</a> / '+esc(s.name)+'</div><div class="ph"><div><h1>'+esc(s.name)+'</h1>'+srcLine+'</div>'+delMenu+'</div>'+importCard(s)+'</div>';
   const c=counts(s.id),due=dueOf(s.id),nx=nextLearn(s.id),list=itemsOf(s.id),a=s.analysis,ex=current();
   const mods=[];for(const i of list){let m=mods.find(x=>x.n===(i.module||'Geral'));if(!m)mods.push(m={n:i.module||'Geral',l:[]});m.l.push(i)}
   const itemHTML=i=>{const h=i.history||[];const pre=(i.prereqs||[]).map(itm).filter(x=>x&&x.status!=='revisao');
     const meta=i.status==='revisao'?dotsHTML(h)+'<span class="'+(isDue(i)?'late':'')+'">'+(isDue(i)?'Revisar hoje':'Próxima: '+esc(fmtD(i.due)))+'</span>':
       i.status==='aprendendo'?'<span>Domínio '+(+i.mastery||0)+'%</span>':'<span>'+(pre.length?'Depois de '+esc(pre.map(x=>x.name).join(', ')):'Pronto para começar')+'</span>';
     const prim=i.status==='revisao'?'<button class="sm sec" data-prac="'+esc(i.id)+'"'+(ex?' disabled':'')+'>Praticar</button>':'<button class="sm" data-learn="'+esc(i.id)+'"'+(ex?' disabled':'')+'>Estudar</button>';
-    return '<div class="it"><span class="ring '+esc(i.status)+'" style="--p:'+(+i.mastery||0)+'" title="'+esc({novo:'A começar',aprendendo:'Aprendendo',revisao:'Dominado, em revisão'}[i.status]||'')+'"></span><div><span class="nm">'+esc(i.name)+'</span>'+(i.kind==='combo'?'<span class="kind">combinação</span>':'')+(i.description?'<div class="d">'+esc(i.description)+'</div>':'')+(i.sources?.length&&s.toc?'<div class="src">Fonte: '+esc(srcLabel(s.toc.find(t=>t.id===i.sources[0]),s.source?.unit))+'</div>':'')+(i.lastNote?'<div class="note">IA: '+esc(i.lastNote)+'</div>':'')+'</div><div class="meta">'+meta+'</div><div class="ia">'+prim+
+    return '<div class="it"><span class="ring '+esc(i.status)+'" style="--p:'+(+i.mastery||0)+'" title="'+esc({novo:'A começar',aprendendo:'Aprendendo',revisao:'Dominado, em revisão'}[i.status]||'')+'"></span><div><span class="nm">'+esc(i.name)+'</span>'+(i.kind==='combo'?'<span class="kind">combinação</span>':'')+(i.description?'<div class="d">'+esc(i.description)+'</div>':'')+(i.sources?.length&&s.toc?(()=>{const t=s.toc.find(t=>t.id===i.sources[0]);return t?'<div class="src">Fonte: '+esc((t.book&&t.book!==s.source?.title?t.book+' — ':'')+srcLabel(t,s.source?.unit))+'</div>':''})():'')+(i.lastNote?'<div class="note">IA: '+esc(i.lastNote)+'</div>':'')+'</div><div class="meta">'+meta+'</div><div class="ia">'+prim+
     '<details class="menu"><summary aria-label="Mais ações">···</summary><div class="pop">'+(i.status==='novo'?'<button data-know="'+esc(i.id)+'">'+(arm.has('k'+i.id)?'Confirmar: já sei':'Já sei, pular para revisão')+'</button>':'')+'<button class="danger" data-deli="'+esc(i.id)+'">'+(arm.has('d'+i.id)?'Confirmar remoção':'Remover item')+'</button></div></details></div></div>'};
   return '<div class="page"><div class="crumb"><a href="#assuntos">Assuntos</a> / '+esc(s.name)+'</div>'+
-  '<div class="ph"><div><h1>'+esc(s.name)+'</h1><p class="mut" style="margin:8px 0 0;max-width:72ch">'+esc(s.goal)+'</p>'+srcLine+'</div>'+delMenu+'</div>'+
+  '<div class="ph"><div><h1>'+esc(s.name)+'</h1><p class="mut" style="margin:8px 0 0;max-width:72ch">'+esc(s.goal)+'</p>'+srcLine+'</div>'+delMenu+'</div>'+(imping?importCard(s):'')+
   '<div class="stats"><div class="stat"><b style="color:var(--ok)">'+c.rev+'</b><span>dominados</span></div><div class="stat"><b style="color:var(--mid)">'+c.learn+'</b><span>aprendendo</span></div><div class="stat"><b>'+(c.n-c.rev-c.learn)+'</b><span>a começar</span></div></div>'+barHTML(c)+
   (ex?'<p class="msg">Há um exercício em andamento. <a href="#exercicio">Continue ou descarte</a> antes de começar outro.</p>':'')+
   '<div class="acts"><button data-rev="'+esc(s.id)+'"'+(due.length&&!ex?'':' disabled')+'>'+(due.length?'Revisar '+plural(due.length,'item','itens'):'Nada para revisar hoje')+'</button><button class="sec" '+(nx&&!ex?'data-learn="'+esc(nx.id)+'"':'disabled')+'>'+(nx?'Continuar: '+esc(nx.name):'Tudo em revisão')+'</button><button class="sec" data-anl="'+esc(s.id)+'"'+(sample&&list.length&&!busy?'':' disabled')+'>'+(busy==='anl'?'Analisando…':'Analisar meu progresso')+'</button></div>'+
@@ -434,16 +447,23 @@ function toChunks(sections,max=80000){
   for(const s of sections){
     if(s.text.length>max){
       flush();let buf='',k=1;
-      const push=()=>{out.push({titles:[s.title+' (parte '+k+')'],p0:s.p0,p1:s.p1,text:buf});k++;buf=''};
+      const push=()=>{out.push({titles:[s.title+' (parte '+k+')'],ix:[s.i],p0:s.p0,p1:s.p1,text:buf});k++;buf=''};
       for(let p of s.text.split(/\n\n+/)){while(p.length>max*0.9){if(buf)push();buf=p.slice(0,max*0.9);push();p=p.slice(max*0.9)}if(buf&&buf.length+p.length>max*0.9)push();buf+=(buf?'\n\n':'')+p}
-      if(buf)push();continue;
+      if(buf){if(k===1){out.push({titles:[s.title],ix:[s.i],p0:s.p0,p1:s.p1,text:buf})}else push()}continue;
     }
-    if(cur&&cur.text.length+s.text.length<=max&&(cur.text.length<12000||s.text.length<12000)){cur.titles.push(s.title);cur.p1=s.p1;cur.text+='\n\n'+s.text}
-    else{flush();cur={titles:[s.title],p0:s.p0,p1:s.p1,text:s.text}}
+    if(cur&&cur.text.length+s.text.length<=max&&(cur.text.length<12000||s.text.length<12000)){cur.titles.push(s.title);cur.ix.push(s.i);cur.p1=s.p1;cur.text+='\n\n'+s.text}
+    else{flush();cur={titles:[s.title],ix:[s.i],p0:s.p0,p1:s.p1,text:s.text}}
   }
   flush();
-  return out.map((c,i)=>({n:i+1,title:c.titles.length>3?c.titles[0]+' … '+c.titles[c.titles.length-1]:c.titles.join(' · '),p0:c.p0,p1:c.p1,text:c.text}));
+  return out.map((c,i)=>({n:i+1,title:c.titles.length>3?c.titles[0]+' … '+c.titles[c.titles.length-1]:c.titles.join(' · '),secs:c.ix.filter(x=>x!=null),p0:c.p0,p1:c.p1,text:c.text}));
 }
+/* só os capítulos escolhidos; capítulos não vizinhos nunca se juntam no mesmo bloco */
+function chunkSelected(sections,sel,start){
+  const runs=[];let cur=[];
+  sections.forEach((s,i)=>{if(sel.has(i))cur.push({...s,i});else if(cur.length){runs.push(cur);cur=[]}});if(cur.length)runs.push(cur);
+  const out=[];let n=start;for(const r of runs)for(const c of toChunks(r))out.push({...c,n:n++});return out;
+}
+const bookFp=b=>[b.kind,b.pages,b.sections.length,b.title||b.file].join(':');
 
 /* pega os parágrafos do capítulo mais ligados ao item, até caber no orçamento */
 function excerpt(text,item,budget){
@@ -460,10 +480,10 @@ function excerpt(text,item,budget){
   let out='',prev=-2;for(const j of [...pick].sort((a,b)=>a-b)){out+=(out?(j!==prev+1?'\n\n[…]\n\n':'\n\n'):'')+paras[j];prev=j}
   return out;
 }
-const srcLabel=(t,unit)=>t?t.title+(unit==='p'?' · p. '+t.p0+(t.p1>t.p0?'–'+t.p1:''):''):'';
+const srcLabel=(t,u)=>t?t.title+((t.unit||u)==='p'?' · p. '+t.p0+(t.p1>t.p0?'–'+t.p1:''):''):'';
 
 /* ---------- importação de livro ---------- */
-let newMode='goal',book=null,readMsg='',newKey='';const importing=new Set();
+let newMode='goal',book=null,readMsg='',newKey='',addTo=null;const importing=new Set();
 async function pickBook(file){
   if(!file||busy)return;const ext=(file.name.split('.').pop()||'').toLowerCase();
   if(!['pdf','epub'].includes(ext)){genErr='Formato não suportado. Envie um arquivo .pdf ou .epub.';book=null;render();return}
@@ -472,21 +492,46 @@ async function pickBook(file){
   try{
     const buf=new Uint8Array(await file.arrayBuffer());
     const info=ext==='pdf'?await readPdf(buf,prog):await readEpub(buf,prog);
-    const chunks=toChunks(info.sections);if(!chunks.length)throw new Error('Não encontrei conteúdo para importar neste arquivo.');
-    book={file:file.name,...info,chunks,sections:undefined};
+    if(!info.sections.length)throw new Error('Não encontrei conteúdo para importar neste arquivo.');
+    const b={file:file.name,...info};b.fp=bookFp(b);
+    const s=addTo&&subj(addTo);const same=!!(s?.source?.fp&&s.source.fp===b.fp);
+    b.done=new Set(same?(s.source.imported||[]):[]);b.same=same;
+    b.sel=new Set(b.sections.map((_,i)=>i).filter(i=>!b.done.has(i)));
+    if(!b.sel.size)throw new Error('Todos os capítulos deste livro já foram importados.');
+    book=b;
   }catch(e){genErr=String(e.message||e)}
   busy=false;newKey='';render();
 }
+const bookSel=()=>new Set([...document.querySelectorAll('#bf input[name=sec]:checked')].map(x=>+x.value));
+function updEst(){
+  if(!book)return;book.sel=bookSel();const el=document.querySelector('#est'),btn=document.querySelector('#bf button[type=submit]');
+  const n=book.sel.size?chunkSelected(book.sections,book.sel,1).length:0,mins=Math.max(2,Math.round(n*0.6+2));
+  const pages=book.unit==='p'?[...book.sel].reduce((a,i)=>a+(book.sections[i].p1-book.sections[i].p0+1),0):0;
+  if(el)el.textContent=n?plural(book.sel.size,'capítulo selecionado','capítulos selecionados')+(pages?' ('+pages+' páginas)':'')+' · '+(n+1)+' chamadas à IA · cerca de '+mins+' min':'Selecione pelo menos um capítulo.';
+  if(btn)btn.disabled=!n||!sample;
+}
 async function startImport(f){
-  if(!book||busy)return;const E=f.elements,name=E.name.value.trim()||book.title||book.file,focus=E.focus.value.trim(),level=E.level.value;
-  let sid=slug(name);if(subj(sid))sid+='-'+Date.now().toString(36).slice(-4);
+  if(!book||busy)return;const sel=bookSel();if(!sel.size){genErr='Selecione pelo menos um capítulo.';newKey='';render();return}
+  const E=f.elements,b=book;
+  let sid=addTo,s=sid&&subj(sid);
+  if(!s){const name=E.name.value.trim()||b.title||b.file;sid=slug(name);if(subj(sid))sid+='-'+Date.now().toString(36).slice(-4)}
   busy='save';newKey='';render();
   try{
-    const toc=book.chunks.map(c=>({id:sid+'--c'+c.n,n:c.n,title:c.title,p0:c.p0,p1:c.p1}));
-    await db.doc('subjects/'+sid).set({name,goal:focus||'Dominar o conteúdo do livro “'+(book.title||book.file)+'”.',focus,level,created:today(),source:{kind:book.kind,unit:book.unit,title:book.title||book.file,file:book.file,pages:book.pages},toc,import:{state:'salvando',done:0,total:toc.length}});
-    for(const c of book.chunks)await db.doc('chunks/'+sid+'--c'+c.n).set({subject:sid,n:c.n,title:c.title,p0:c.p0,p1:c.p1,unit:book.unit,text:c.text});
-    await db.doc('subjects/'+sid).update({import:{state:'resumindo',done:0,total:toc.length}});
-    book=null;busy=false;go('a-'+sid);runImport(sid);
+    const start=s?Math.max(0,...(s.toc||[]).map(t=>t.n||0))+1:1;
+    const chunks=chunkSelected(b.sections,sel,start),bt=b.title||b.file;
+    const toc=chunks.map(c=>({id:sid+'--c'+c.n,n:c.n,title:c.title,p0:c.p0,p1:c.p1,unit:b.unit,book:bt}));
+    const newIds=toc.map(t=>t.id);
+    if(!s){
+      const name=E.name.value.trim()||bt,focus=E.focus.value.trim();
+      await db.doc('subjects/'+sid).set({name,goal:focus||'Dominar o conteúdo do livro “'+bt+'”.',focus,level:E.level.value,created:today(),
+        source:{kind:b.kind,unit:b.unit,title:bt,file:b.file,pages:b.pages,fp:b.fp,sections:b.sections.map((x,i)=>({i,title:x.title,p0:x.p0,p1:x.p1})),imported:[...sel]},
+        toc,import:{state:'salvando',mode:'new',newIds,done:0,total:toc.length}});
+    }else{
+      await db.doc('subjects/'+sid).update({toc:[...(s.toc||[]),...toc],import:{state:'salvando',mode:'add',newIds,done:0,total:toc.length,error:''},...(b.same?{source:{imported:[...new Set([...(s.source.imported||[]),...sel])]}}:{})});
+    }
+    for(const c of chunks)await db.doc('chunks/'+sid+'--c'+c.n).set({subject:sid,n:c.n,title:c.title,secs:c.secs,p0:c.p0,p1:c.p1,unit:b.unit,book:bt,text:c.text});
+    await db.doc('subjects/'+sid).update({import:{state:'resumindo'}});
+    book=null;addTo=null;busy=false;go('a-'+sid);runImport(sid);
   }catch(e){busy=false;genErr='Não consegui salvar o livro: '+(e.message||e.code||e);newKey='';render()}
 }
 async function runImport(sid){
@@ -494,15 +539,16 @@ async function runImport(sid){
   let wq=Promise.resolve();const setImp=v=>(wq=wq.then(()=>db.doc('subjects/'+sid).update({import:{error:'',...v}})).catch(()=>{}));
   try{
     const sd=(await db.doc('subjects/'+sid).get()).data();if(!sd?.import)return;
-    const bt=sd.source?.title||sd.name;
-    const cs=(await db.collection('chunks').where('subject','==',sid).get()).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.n-b.n);
-    if(!cs.length)throw new Error('Os capítulos do livro não foram salvos. Apague o assunto e importe de novo.');
-    let state=sd.import.state==='salvando'?'resumindo':sd.import.state;
+    const im=sd.import,add=im.mode==='add';
+    const all=(await db.collection('chunks').where('subject','==',sid).get()).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.n-b.n);
+    const cs=im.newIds?.length?all.filter(c=>im.newIds.includes(c.id)):all;
+    if(!cs.length)throw new Error('Os capítulos não foram salvos. Apague o assunto (ou tente adicionar de novo).');
+    let state=im.state==='salvando'?'resumindo':im.state;
     if(state==='resumindo'){
       let done=cs.filter(c=>c.resumo!=null).length;setImp({state,done,total:cs.length});
       const queue=cs.filter(c=>c.resumo==null);let fail=null;
       const worker=async()=>{while(queue.length&&!fail){const c=queue.shift();try{
-        const r=await sample.json('Você está estudando o livro “'+bt+'”. Leia o trecho abaixo ('+c.title+(c.unit==='p'?', p. '+c.p0+'–'+c.p1:'')+') e responda APENAS com JSON: {"resumo":"até 900 caracteres sobre o que o trecho ensina","conceitos":[{"nome":string,"descricao":"uma frase"}]}. Liste até 12 conceitos ou habilidades praticáveis. Se o trecho não tiver conteúdo técnico (prefácio, agradecimentos, índice remissivo, sobre o autor), devolva "conceitos": [].\n\nTRECHO:\n'+c.text,{modelTier:'default'});
+        const r=await sample.json('Você está estudando o livro “'+(c.book||sd.source?.title||sd.name)+'”. Leia o trecho abaixo ('+c.title+(c.unit==='p'?', p. '+c.p0+'–'+c.p1:'')+') e responda APENAS com JSON: {"resumo":"até 900 caracteres sobre o que o trecho ensina","conceitos":[{"nome":string,"descricao":"uma frase"}]}. Liste até 12 conceitos ou habilidades praticáveis. Se o trecho não tiver conteúdo técnico (prefácio, agradecimentos, índice remissivo, sobre o autor), devolva "conceitos": [].\n\nTRECHO:\n'+c.text,{modelTier:'default'});
         c.resumo=String(r?.resumo||'').slice(0,1500);c.conceitos=(Array.isArray(r?.conceitos)?r.conceitos:[]).slice(0,14).map(x=>({nome:String(x?.nome||''),descricao:String(x?.descricao||'')})).filter(x=>x.nome);
         await db.doc('chunks/'+c.id).update({resumo:c.resumo,conceitos:c.conceitos});done++;setImp({state,done,total:cs.length});
       }catch(e){fail=e}}};
@@ -510,26 +556,32 @@ async function runImport(sid){
       state='montando';setImp({state,done,total:cs.length});
     }
     if(state==='montando'){
-      const useful=cs.filter(c=>c.conceitos?.length);if(!useful.length)throw new Error('A IA não encontrou conteúdo técnico no livro.');
-      const r=await sample.json('Você é especialista em ensino de tecnologia. Monte um roadmap de estudo baseado no livro “'+bt+'”.'+(sd.focus?' Foco do aluno: '+sd.focus+'.':'')+' Nível do aluno: '+(sd.level||'iniciante')+'.\n\nCapítulos do livro (id, título, resumo, conceitos):\n'+useful.map(c=>'[c'+c.n+'] '+c.title+(c.unit==='p'?' (p. '+c.p0+'–'+c.p1+')':'')+'\nResumo: '+c.resumo+'\nConceitos: '+c.conceitos.map(x=>x.nome).join('; ')).join('\n\n')+
-        '\n\nCrie itens pequenos e praticáveis com exercícios (um conceito ou habilidade por item, 15 a 40 no total), agrupados em módulos que seguem a ordem do livro. Cubra o conteúdo do livro'+(sd.focus?', priorizando o foco do aluno,':'')+' e pule o que o nível do aluno já cobre. Cada item indica em "fontes" os ids dos capítulos de onde vem (ex.: ["c3"]). Itens podem ter pré-requisitos (ids de itens anteriores). Proponha também de 2 a 6 COMBINAÇÕES de itens que faz sentido praticar juntos.\nResponda APENAS com JSON: {"modulos":[{"nome":string,"itens":[{"id":"slug-curto","nome":string,"descricao":"uma frase sobre o que dominar","prereqs":["ids"],"fontes":["c1"]}]}],"combinacoes":[{"id":"slug-curto","nome":string,"descricao":string,"componentes":["ids de itens"]}]}',{modelTier:'complex'});
+      const useful=cs.filter(c=>c.conceitos?.length);if(!useful.length)throw new Error('A IA não encontrou conteúdo técnico nos capítulos escolhidos.');
+      const prev=add?itemsOf(sid):[];const exKey={};for(const i of prev)exKey[i.id.slice(sid.length+2)]=i.id;
+      const chap=useful.map(c=>'[c'+c.n+'] '+c.title+(c.unit==='p'?' (p. '+c.p0+'–'+c.p1+')':'')+'\nResumo: '+c.resumo+'\nConceitos: '+c.conceitos.map(x=>x.nome).join('; ')).join('\n\n');
+      const head=add?'Você é especialista em ensino de tecnologia. O aluno já tem um roadmap do assunto “'+sd.name+'” e acabou de adicionar novos capítulos do livro “'+(useful[0].book||sd.source?.title||sd.name)+'”.'+(sd.focus?' Foco do aluno: '+sd.focus+'.':'')+' Nível: '+(sd.level||'iniciante')+'.\n\nItens que JÁ EXISTEM no roadmap (id: nome · módulo):\n'+prev.map(i=>i.id.slice(sid.length+2)+': '+i.name+' · '+(i.module||'')).join('\n')+'\n\nNOVOS capítulos (id, título, resumo, conceitos):\n'+chap+
+        '\n\nCrie APENAS itens novos para cobrir os novos capítulos, sem repetir o que já existe (um conceito ou habilidade por item, de 3 a 25 itens, conforme o tamanho). Use os módulos existentes quando fizer sentido ou crie módulos novos. Pré-requisitos podem citar ids de itens existentes ou novos. Cada item novo indica em "fontes" os ids dos novos capítulos de onde vem. Se fizer sentido, proponha até 3 COMBINAÇÕES que juntem itens novos (e existentes).'
+        :'Você é especialista em ensino de tecnologia. Monte um roadmap de estudo baseado no livro “'+(useful[0].book||sd.source?.title||sd.name)+'”.'+(sd.focus?' Foco do aluno: '+sd.focus+'.':'')+' Nível do aluno: '+(sd.level||'iniciante')+'.\n\nCapítulos importados (id, título, resumo, conceitos):\n'+chap+
+        '\n\nCrie itens pequenos e praticáveis com exercícios (um conceito ou habilidade por item; de 5 a 40 no total, conforme a quantidade de conteúdo), agrupados em módulos que seguem a ordem do livro. Cubra os capítulos importados'+(sd.focus?', priorizando o foco do aluno,':'')+' e pule o que o nível do aluno já cobre. Cada item indica em "fontes" os ids dos capítulos de onde vem (ex.: ["c3"]). Itens podem ter pré-requisitos (ids de itens anteriores). Se fizer sentido, proponha até 6 COMBINAÇÕES de itens que vale praticar juntos.';
+      const r=await sample.json(head+'\nResponda APENAS com JSON: {"modulos":[{"nome":string,"itens":[{"id":"slug-curto","nome":string,"descricao":"uma frase sobre o que dominar","prereqs":["ids"],"fontes":["c1"]}]}],"combinacoes":[{"id":"slug-curto","nome":string,"descricao":string,"componentes":["ids de itens"]}]}',{modelTier:'complex'});
       const byKey={};for(const c of cs)byKey['c'+c.n]=c.id;
-      const map={},out=[];let order=0;
-      for(const m of r?.modulos||[])for(const it of m.itens||[]){if(!it?.nome)continue;let k=slug(it.id||it.nome);while(map[k])k+='-2';map[k]=sid+'--'+k;out.push({key:k,module:String(m.nome||'Geral'),name:String(it.nome),description:String(it.descricao||''),pre:it.prereqs||[],src:(it.fontes||[]).map(x=>byKey[String(x).replace(/[^c0-9]/g,'')]).filter(Boolean),kind:'base'})}
-      for(const c of r?.combinacoes||[]){if(!c?.nome)continue;let k=slug(c.id||c.nome);while(map[k])k+='-2';map[k]=sid+'--'+k;out.push({key:k,module:'Combinações',name:String(c.nome),description:String(c.descricao||''),pre:c.componentes||[],src:null,kind:'combo'})}
+      const map={...exKey},out=[];let order=prev.length?Math.max(...prev.map(i=>i.order||0))+1:0;
+      const fresh=k=>{k=slug(k);while(map[k])k+='-2';map[k]=sid+'--'+k;return k};
+      for(const m of r?.modulos||[])for(const it of m.itens||[]){if(!it?.nome)continue;const k=fresh(it.id||it.nome);out.push({key:k,module:String(m.nome||'Geral'),name:String(it.nome),description:String(it.descricao||''),pre:it.prereqs||[],src:(it.fontes||[]).map(x=>byKey[String(x).replace(/[^c0-9]/g,'')]).filter(Boolean),kind:'base'})}
+      for(const c of r?.combinacoes||[]){if(!c?.nome)continue;const k=fresh(c.id||c.nome);out.push({key:k,module:'Combinações',name:String(c.nome),description:String(c.descricao||''),pre:c.componentes||[],src:null,kind:'combo'})}
       if(!out.length)throw new Error('A IA não devolveu itens para o roadmap.');
-      for(const o of out)if(!o.src){const s=new Set();for(const p of o.pre){const x=out.find(y=>y.key===slug(p));for(const id of x?.src||[])s.add(id)}o.src=[...s].slice(0,3)}
-      for(const o of out)await db.doc('items/'+map[o.key]).set({subject:sid,module:o.module,name:o.name,description:o.description,kind:o.kind,prereqs:o.pre.map(p=>map[slug(p)]).filter(Boolean),sources:o.src,order:order++,status:'novo',mastery:0,interval:0,ease:2.5,lapses:0,history:[]});
-      setImp({state:'pronto',done:cs.length,total:cs.length});
+      for(const o of out)if(!o.src){const s=new Set();for(const p of o.pre){const x=out.find(y=>y.key===slug(p));for(const id of x?.src||itm(map[slug(p)])?.sources||[])s.add(id)}o.src=[...s].slice(0,3)}
+      for(const o of out)await db.doc('items/'+map[o.key]).set({subject:sid,module:o.module,name:o.name,description:o.description,kind:o.kind,prereqs:o.pre.map(p=>map[slug(p)]).filter(id=>id&&id!==map[o.key]),sources:o.src,order:order++,status:'novo',mastery:0,interval:0,ease:2.5,lapses:0,history:[]});
+      setImp({state:'pronto',mode:im.mode||'new',done:cs.length,total:cs.length,added:out.length});
     }
   }catch(e){
     const msg=e?.code==='rate_limited'?'Você atingiu o limite de uso do Claude por agora. Tente continuar mais tarde.':e?.code==='not_granted'?'O uso do Claude não foi permitido nesta página.':String(e?.message||e?.code||e);
-    try{const cur=(await db.doc('subjects/'+sid).get()).data()?.import||{};setImp({...cur,error:msg})}catch(x){}
+    setImp({error:msg});
   }finally{await wq;importing.delete(sid);soft()}
 }
 async function materialFor(its,budget){
   const parts=[],per=Math.floor(budget/Math.max(1,its.length));
-  for(const i of its){const id=(i.sources||[])[0];if(!id)continue;try{const d=await db.doc('chunks/'+id).get();if(!d.exists)continue;const c=d.data();parts.push('### '+c.title+(c.unit==='p'?' (p. '+c.p0+'–'+c.p1+')':'')+', usado para o item “'+i.name+'”\n'+excerpt(String(c.text||''),i,per))}catch(e){}}
+  for(const i of its){const id=(i.sources||[])[0];if(!id)continue;try{const d=await db.doc('chunks/'+id).get();if(!d.exists)continue;const c=d.data();parts.push('### '+(c.book?c.book+' — ':'')+c.title+(c.unit==='p'?' (p. '+c.p0+'–'+c.p1+')':'')+', usado para o item “'+i.name+'”\n'+excerpt(String(c.text||''),i,per))}catch(e){}}
   return parts.join('\n\n');
 }
 
@@ -566,8 +618,8 @@ async function generate(sid,mode,ids){
   try{
     let ex=null,err='';
     const mat=await materialFor(its,mode==='learn'?60000:45000);if(!busy)return;
-    if(mat)prompt+='\n\nMATERIAL DE REFERÊNCIA (trechos do livro “'+(s.source?.title||s.name)+'”):\n'+mat+'\n\nBaseie o exercício nesse material: use os conceitos, a terminologia e o tipo de exemplo do livro. O aluno deve conseguir resolver com o que esses trechos ensinam. Responda APENAS com o JSON pedido acima.';
-    const fonte=its.filter(i=>i.sources?.length&&s.toc).map(i=>srcLabel(s.toc.find(t=>t.id===i.sources[0]),s.source?.unit)).filter(Boolean);
+    if(mat)prompt+='\n\nMATERIAL DE REFERÊNCIA (trechos do livro):\n'+mat+'\n\nBaseie o exercício nesse material: use os conceitos, a terminologia e o tipo de exemplo do livro. O aluno deve conseguir resolver com o que esses trechos ensinam. Responda APENAS com o JSON pedido acima.';
+    const fonte=its.filter(i=>i.sources?.length&&s.toc).map(i=>{const t=s.toc.find(t=>t.id===i.sources[0]);return t?(t.book||s.source?.title||s.name)+': '+srcLabel(t,s.source?.unit):''}).filter(Boolean);
     for(let k=0;k<2&&!ex;k++){
       const r=await sample.json(prompt+(err?'\nA tentativa anterior falhou: '+err+'. Corrija.':''),{modelTier:'default'});
       if(!busy)return;
@@ -577,7 +629,7 @@ async function generate(sid,mode,ids){
     }
     if(!ex)throw new Error(err);
     perceived=null;clock=null;
-    await db.doc('exercises/e'+Date.now()).set({subject:sid,mode,items:ids,titulo:String(ex.titulo||'Exercício'),enunciado:String(ex.enunciado),schema_sql:String(ex.schema_sql||''),resposta_referencia:String(ex.resposta_referencia||''),criterios:(ex.criterios||[]).map(String),material:mat.slice(0,20000),fonte:fonte.length?(s.source?.title||s.name)+': '+[...new Set(fonte)].join('; '):'',minutos_esperados:+ex.minutos_esperados||10,status:'pending',source:'pagina',elapsed:0,created:new Date().toISOString()});
+    await db.doc('exercises/e'+Date.now()).set({subject:sid,mode,items:ids,titulo:String(ex.titulo||'Exercício'),enunciado:String(ex.enunciado),schema_sql:String(ex.schema_sql||''),resposta_referencia:String(ex.resposta_referencia||''),criterios:(ex.criterios||[]).map(String),material:mat.slice(0,20000),fonte:[...new Set(fonte)].join('; '),minutos_esperados:+ex.minutos_esperados||10,status:'pending',source:'pagina',elapsed:0,created:new Date().toISOString()});
     for(const i of its)if(mode==='learn'&&i.status==='novo')await db.doc('items/'+i.id).update({status:'aprendendo'});
     genMsg='';busy=false;
   }catch(e){if(!busy)return;genMsg='';busy=false;genErr=String(e.message||e.code||e)}
@@ -636,9 +688,11 @@ const reopen=sel=>{render();const b=document.querySelector(sel);b?.closest('deta
 document.addEventListener('click',async ev=>{
   for(const m of document.querySelectorAll('details.menu[open]'))if(!m.contains(ev.target))m.removeAttribute('open');
   const el=ev.target.closest('button');if(!el||el.disabled)return;const ex=current(),d=el.dataset;
-  if(d.nav!==undefined){go(d.nav);return}
+  if(d.nav!==undefined){addTo=null;if(d.nav==='novo'){book=null;genErr=''}go(d.nav);return}
   if(d.nm){if(busy)return;newMode=d.nm;genErr='';render();return}
   if(d.repick!==undefined){book=null;genErr='';render();return}
+  if(d.selall!==undefined||d.selnone!==undefined){document.querySelectorAll('#bf input[name=sec]:not(:disabled)').forEach(x=>x.checked=d.selall!==undefined);updEst();return}
+  if(d.addch){if(busy)return;addTo=d.addch;newMode='book';book=null;genErr='';newKey='';go('novo');return}
   if(d.imp){runImport(d.imp);return}
   if(d.exit!==undefined){if(busy==='gen'){busy=false;genMsg=''}genErr='';if(!current())lastId=null;pauseClock(true);location.hash=backTo.slice(1)||'inicio';return}
   if(d.rev){const ids=dueOf(d.rev).slice(0,3).map(i=>i.id);generate(d.rev,'review',ids);return}
@@ -662,7 +716,7 @@ document.addEventListener('click',async ev=>{
     const fresh={...ex,status:'submitted',solution:sol,perceived,secs};perceived=null;if(sample)grade(fresh);return}
   if(d.grade!==undefined)grade(ex);
 });
-document.addEventListener('change',e=>{if(e.target.id==='hf'){histF=e.target.value;render()}if(e.target.id==='bfile')pickBook(e.target.files?.[0])});
+document.addEventListener('change',e=>{if(e.target.id==='hf'){histF=e.target.value;render()}if(e.target.id==='bfile')pickBook(e.target.files?.[0]);if(e.target.name==='sec')updEst()});
 document.addEventListener('dragover',e=>{const z=e.target.closest?.('#drop');if(z){e.preventDefault();z.classList.add('over')}});
 document.addEventListener('dragleave',e=>{e.target.closest?.('#drop')?.classList.remove('over')});
 document.addEventListener('drop',e=>{const z=e.target.closest?.('#drop');if(z){e.preventDefault();z.classList.remove('over');pickBook(e.dataTransfer?.files?.[0])}});

@@ -13,9 +13,9 @@ Banco de documentos do artefato. Regras de acesso: leitura para nível `admin` o
 | created | YYYY-MM-DD | |
 | analysis | objeto? | `{date, resumo, fortes[], fracos[], proximo_passo}` |
 | focus | string? | foco opcional informado ao importar um livro |
-| source | objeto? | livro de origem: `{kind pdf\|epub, unit p\|sec, title, file, pages}` |
-| toc | array? | partes do livro sem o texto: `[{id, n, title, p0, p1}]` |
-| import | objeto? | `{state salvando\|resumindo\|montando\|pronto, done, total, error}` |
+| source | objeto? | livro de origem: `{kind pdf\|epub, unit p\|sec, title, file, pages, fp, sections:[{i,title,p0,p1}], imported:[i]}`; `fp` identifica o arquivo ao adicionar capítulos |
+| toc | array? | partes importadas, sem o texto: `[{id, n, title, p0, p1, unit, book}]` |
+| import | objeto? | `{state salvando\|resumindo\|montando\|pronto, mode new\|add, newIds[], done, total, added, error}` |
 
 ### `items/<subjectId>--<slug>`
 | Campo | Tipo | Notas |
@@ -60,7 +60,8 @@ Partes de um livro importado, com até ~80 mil caracteres cada (um ou mais capí
 
 | Campo | Tipo | Notas |
 |---|---|---|
-| subject, n, title | | |
+| subject, n, title, book | | `book` = título do livro de origem |
+| secs | number[] | índices dos capítulos (`source.sections`) contidos nesta parte |
 | p0, p1, unit | | páginas (`p`) ou seções do EPUB (`sec`) |
 | text | string | texto extraído |
 | resumo, conceitos | | gerados pela IA na importação |
