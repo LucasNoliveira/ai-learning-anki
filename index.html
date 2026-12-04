@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudos com revisão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: app de estudo calmo e objetivo; uma tarefa por tela
+   IDEA: um painel de operação: Hoje diz o que fazer, o assunto é o mapa, o exercício é a bancada em modo foco
+   PICTURE: em Hoje, o número de revisões e a fila do dia; no exercício, enunciado e resposta lado a lado
+   COLOUR and TYPE: fundo aço claro, cartões brancos, tinta preta, vermelho só para "vence hoje", verde dominado, âmbar aprendendo
+   LAYOUT: barra superior fixa com navegação; páginas de até 1100px; exercício em tela cheia com barra de ação embaixo */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f4,#111315);--card:light-dark(#fff,#1a1d21);--ink:light-dark(#121417,#eceff2);--mut:light-dark(#5b636b,#98a1aa);--line:light-dark(#d9dee3,#2c3238);--soft:light-dark(#f5f7f9,#20242a);--red:#e8251a;--ok:light-dark(#11804a,#47c07f);--mid:light-dark(#b07800,#e2b23c);--sh:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;line-height:1.12;margin:0;text-wrap:balance}
+a{color:inherit}button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;white-space:nowrap}
+button.sec{background:var(--card);color:var(--ink);border-color:var(--line)}button.sec:hover{border-color:var(--ink)}button.ghost{background:transparent;border-color:transparent;color:var(--ink)}button.ghost:hover{background:var(--soft)}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}button:disabled{opacity:.4;cursor:default}button.danger{color:var(--red)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}input,select{min-height:46px;padding:0 12px}
+.mut{color:var(--mut)}.small{font-size:14px}.tiny{font-size:13px}code,pre,.code{font-family:"JetBrains Mono",ui-monospace,monospace}pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.topin{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px);display:flex;align-items:center;gap:clamp(8px,3vw,28px);height:60px}
+.brand{font:700 20px "Inter Tight",sans-serif;text-decoration:none;white-space:nowrap}
+.nav{display:flex;gap:2px;overflow-x:auto;flex:1}
+.nav a{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:8px;text-decoration:none;font-weight:500;color:var(--mut);white-space:nowrap}
+.nav a:hover{background:var(--soft);color:var(--ink)}.nav a[aria-current=page]{color:var(--ink);background:var(--soft);font-weight:600}
+.badge{font-size:12px;font-weight:700;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;display:inline-grid;place-items:center}
+.live{display:flex;align-items:center;gap:8px;text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:8px;background:var(--ink);color:var(--bg);white-space:nowrap}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--red)}
+@media(max-width:560px){.brand{display:none}.live span{display:none}}
+</style>
+<header class="top" id="top"><div class="topin">
+  <a class="brand" href="#inicio">Estudos</a>
+  <nav class="nav" aria-label="Principal"><a href="#inicio" data-r="inicio">Hoje <span class="badge" id="navDue" hidden></span></a><a href="#assuntos" data-r="assuntos">Assuntos</a><a href="#historico" data-r="historico">Histórico</a></nav>
+  <a class="live" id="live" href="#exercicio" hidden><i></i><span>Exercício em andamento</span></a>
+</div></header>
+
+<style>
+.page{max-width:1100px;margin:0 auto;padding:clamp(22px,4vw,44px) max(4vw,14px) 80px}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:24px}
+.ph h1{font-size:clamp(30px,4vw,42px)}
+.crumb{font-size:14px;color:var(--mut);margin-bottom:8px}.crumb a{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.4vw,24px);box-shadow:var(--sh)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}.ch h2{font-size:20px}
+.big{font:700 clamp(56px,8vw,88px)/.9 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}.big.hot{color:var(--red)}
+.lrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.lrow:first-of-type{border-top:0}.lrow b{display:block}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--soft);border:1px solid var(--line)}
+.bar i{display:block;height:100%}.b-rev{background:var(--ok)}.b-learn{background:var(--mid)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-top:8px}.legend b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
+.empty{text-align:center;padding:clamp(30px,6vw,64px) 16px}.empty h2{font-size:24px;margin-bottom:8px}.empty p{max-width:46ch;margin:0 auto 18px}
+.msg{padding:12px 14px;border-radius:8px;background:var(--soft);border:1px solid var(--line);font-size:15px;white-space:pre-wrap;margin-top:12px}
+.msg.err{background:light-dark(#fde8e6,#3a1614);border-color:light-dark(#f4b8b2,#5c2420);color:light-dark(#8a130b,#ffb3ad)}
+details.help summary{cursor:pointer;font-weight:600}
+</style>
+<main id="app"><div class="page"><p class="mut">Carregando…</p></div></main>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+a.scard{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit}a.scard:hover{border-color:var(--ink)}
+a.scard h3{font-size:22px}.goal{font-size:14px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.duetag{align-self:flex-start;font-size:13px;font-weight:600;color:var(--red)}
+.form{display:grid;gap:18px;max-width:680px}.form label{display:grid;gap:6px;font-weight:600}.form label span{font-weight:400;font-size:14px;color:var(--mut)}
+.form textarea{min-height:120px;padding:12px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.stat{padding:14px 16px;border-radius:10px;background:var(--card);border:1px solid var(--line)}.stat b{display:block;font:700 30px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}.stat span{font-size:14px;color:var(--mut)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}
+.analysis h3{font-size:18px}.analysis ul{margin:4px 0 10px;padding-left:20px}
+.mod{margin-top:28px}.modh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}.modh h3{font-size:18px}
+.items{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh)}
+.it{display:grid;grid-template-columns:22px minmax(0,1fr) 170px auto;gap:4px 14px;align-items:center;padding:14px 16px;border-top:1px solid var(--line)}
+.it:first-child{border-top:0}
+.ring{width:18px;height:18px;border-radius:50%;border:2px solid var(--line)}.ring.aprendendo{border-color:var(--mid);background:conic-gradient(var(--mid) calc(var(--p)*1%),transparent 0)}.ring.revisao{border-color:var(--ok);background:var(--ok)}
+.it .nm{font-weight:600}.it .d{font-size:14px;color:var(--mut)}.it .note{font-size:13px;color:var(--mut);margin-top:2px}
+.kind{font-size:11px;font-weight:600;text-transform:none;padding:1px 6px;border-radius:4px;background:var(--soft);border:1px solid var(--line);margin-left:6px;vertical-align:2px}
+.meta{font-size:13px;color:var(--mut);display:grid;gap:4px}.meta .late{color:var(--red);font-weight:600}
+.dots{display:flex;gap:3px}.dot{width:10px;height:10px;border-radius:2px;background:var(--line)}
+.d5,.d4{background:var(--ok)}.d3{background:var(--mid)}.d0,.d1,.d2{background:var(--red)}
+.ia{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+details.menu{position:relative}details.menu summary{list-style:none;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:8px;font-weight:700;letter-spacing:1px}
+details.menu summary::-webkit-details-marker{display:none}details.menu summary:hover{background:var(--soft)}
+.pop{position:absolute;right:0;top:40px;z-index:10;min-width:190px;display:grid;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.14)}
+.pop button{justify-content:flex-start;text-align:left;font-weight:500;background:transparent;border:0;color:var(--ink);min-height:40px}.pop button:hover{background:var(--soft)}.pop button.danger{color:var(--red)}
+.addi{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.addi input{flex:1 1 200px;width:auto}
+@media(max-width:700px){.it{grid-template-columns:22px minmax(0,1fr) auto}.it .meta{grid-column:2/4;grid-row:2}.stats{grid-template-columns:1fr 1fr 1fr}.stat b{font-size:24px}}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px}
+details.h{border-top:1px solid var(--line);padding:14px 16px}details.h:first-child{border-top:0}
+details.h summary{cursor:pointer;list-style:none}details.h summary::-webkit-details-marker{display:none}
+details.h pre{background:var(--soft);padding:12px;border-radius:8px;font-size:14px;white-space:pre-wrap}
+.score{font:700 20px "Inter Tight",sans-serif}
+.filter{display:flex;gap:8px;align-items:center}.filter select{width:auto}
+</style>
+
+<style>
+.fx{min-height:100vh;display:flex;flex-direction:column}
+.fxh{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.fxhin{max-width:1400px;margin:0 auto;padding:8px max(3vw,12px);display:flex;align-items:center;gap:12px;min-height:60px}
+.fxt{flex:1;display:grid;line-height:1.25}.fxt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxt span{font-size:13px;color:var(--mut)}
+.timer{font:500 16px "JetBrains Mono",monospace;font-variant-numeric:tabular-nums;padding:6px 10px;border-radius:8px;background:var(--soft)}
+.fxb{flex:1;max-width:1400px;width:100%;margin:0 auto;padding:clamp(14px,2.4vw,28px) max(3vw,12px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(14px,2.4vw,28px);align-items:start}
+.prob h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:10px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.tag{font-size:13px;padding:2px 9px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}.tag.mode{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.prompt{white-space:pre-wrap;margin:0 0 16px}
+.tbl{border-collapse:collapse;font-size:14px;margin:6px 0 16px;width:100%}.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;white-space:nowrap}
+.tbl th{font-family:"JetBrains Mono",monospace;font-weight:500;font-size:13px}.tbl td.n{text-align:right;font-variant-numeric:tabular-nums}.tname{font:500 14px "JetBrains Mono",monospace;margin-top:10px}
+.ans{position:sticky;top:76px;display:flex;flex-direction:column;gap:10px}
+#ed{min-height:min(52vh,520px);font-size:15px;line-height:1.55;padding:14px;resize:vertical;tab-size:2;background:light-dark(#fbfcfd,#14171a)}
+.fxf{position:sticky;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line)}
+.fxfin{max-width:1400px;margin:0 auto;padding:10px max(3vw,12px);display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--ink);min-height:42px;font-weight:500}.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+@media(max-width:860px){.fxb{grid-template-columns:1fr}.ans{position:static}.fxfin{justify-content:space-between}}
+.res{max-width:860px;margin:0 auto;padding:clamp(20px,4vw,40px) max(4vw,14px) 60px;width:100%}
+.verdict{display:flex;align-items:center;gap:16px;margin-bottom:20px}.vmark{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:700 26px "Inter Tight",sans-serif;color:#fff;flex:none}
+.grades{display:grid;gap:10px;margin:0 0 18px}
+.gr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:sp 1s linear infinite;margin:0 auto 14px}@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm.js" defer></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return iso(new Date(y,m-1,d+n))};
+const fmtD=s=>{if(!s)return '–';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})};
+const fmtT=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+pad(s%60)};
+const slug=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'x';
+const plural=(n,a,b)=>n+' '+(n===1?a:b);
+
+let db=null,sample=null,SQL=null,subjects=[],items=[],exs=[],loaded=false;
+let perceived=null,busy=false,genMsg='',genErr='',lastId=null,fxKey='',backTo='#inicio',histF='';
+const arm=new Set();let clock=null,tick=null;
+
+/* ---------- SQL no navegador ---------- */
+let sqlP=null;
+const getSQL=()=>sqlP||(sqlP=new Promise((ok,no)=>{const t0=Date.now();(function w(){if(window.initSqlJs)initSqlJs().then(S=>{SQL=S;ok(S)},no);else if(Date.now()-t0>20000)no(new Error('Não consegui carregar o SQLite.'));else setTimeout(w,150)})()}));
+function run(schema,q){const d=new SQL.Database();try{d.exec(schema||'');const r=d.exec(q);return r.length?r[r.length-1]:{columns:[],values:[]}}finally{d.close()}}
+function tables(schema){const d=new SQL.Database();try{d.exec(schema||'');const names=d.exec("select name from sqlite_master where type='table' and name not like 'sqlite_%' order by rowid")[0]?.values.map(v=>v[0])||[];return names.map(n=>({n,r:d.exec('select * from "'+n.replace(/"/g,'""')+'"')[0]||{columns:d.exec('pragma table_info("'+n.replace(/"/g,'""')+'")')[0]?.values.map(v=>v[1])||[],values:[]}}))}finally{d.close()}}
+const tblHTML=(r,max=50)=>{if(!r.columns.length)return '<p class="mut small">(sem colunas)</p>';const rows=r.values.slice(0,max);return '<div class="scroll"><table class="tbl"><thead><tr>'+r.columns.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(v=>'<tr>'+v.map(x=>'<td'+(typeof x==='number'?' class="n"':'')+'>'+(x===null?'<span class="mut">NULL</span>':esc(x))+'</td>').join('')+'</tr>').join(''):'<tr><td class="mut" colspan="'+r.columns.length+'">nenhuma linha</td></tr>')+'</tbody></table></div>'+(r.values.length>max?'<p class="mut small">+'+(r.values.length-max)+' linhas</p>':'')};
+function compare(schema,user,ref){
+  let u,f;try{u=run(schema,user)}catch(e){return {st:'ERRO',msg:String(e.message||e)}}
+  try{f=run(schema,ref)}catch(e){return {st:'SEM_REFERENCIA',msg:String(e.message||e)}}
+  const key=v=>JSON.stringify(v.map(x=>typeof x==='number'?+x.toFixed(6):x));const a=u.values.map(key),b=f.values.map(key);
+  if(u.columns.length!==f.columns.length)return {st:'DIFERENTE',msg:'colunas: '+u.columns.length+' vs '+f.columns.length+' esperadas',rows:u.values.length,exp:f.values.length};
+  const same=a.length===b.length&&[...a].sort().join('\n')===[...b].sort().join('\n');
+  return {st:same?(a.join('\n')===b.join('\n')?'IGUAL':'IGUAL_ORDEM_DIFERENTE'):'DIFERENTE',rows:u.values.length,exp:f.values.length};
+}
+
+/* ---------- agendamento (código, não IA) ---------- */
+function finalGrade(q,ex){
+  let g=q;const why=[],exp=(ex.minutos_esperados||10)*60;
+  if(q>=4&&ex.perceived==='dificil'){g--;why.push('achou difícil −1')}
+  if(q>=4&&ex.secs>2*exp&&g>=4){g--;why.push('mais que o dobro do tempo esperado −1')}
+  if(q===4&&ex.perceived==='facil'&&ex.secs<=exp){g=5;why.push('fácil e no tempo +1')}
+  if(q>=3)g=Math.max(3,g);return {g,why};
+}
+function schedule(t,g){
+  let iv=t.interval||0,ef=t.ease||2.5,lapses=t.lapses||0;
+  if(g<3){iv=1;ef=Math.max(1.3,ef-0.2);lapses++}
+  else if(g===3)iv=Math.max(1,Math.ceil(iv*1.2));
+  else{iv=Math.max(iv+1,Math.ceil(Math.max(iv,1)*ef));if(g===5)ef=Math.min(3.2,ef+0.1)}
+  return {interval:iv,ease:Math.round(ef*100)/100,lapses,due:addDays(today(),iv)};
+}
+
+/* ---------- consultas ---------- */
+const subj=id=>subjects.find(s=>s.id===id);
+const itm=id=>items.find(i=>i.id===id);
+const itemsOf=sid=>items.filter(i=>i.subject===sid).sort((a,b)=>(a.order??0)-(b.order??0));
+const isDue=i=>i.status==='revisao'&&i.due&&i.due<=today();
+const dueOf=sid=>itemsOf(sid).filter(isDue).sort((a,b)=>a.due<b.due?-1:1);
+const ready=i=>(i.prereqs||[]).every(p=>{const x=itm(p);return !x||x.status==='revisao'});
+const nextLearn=sid=>{const l=itemsOf(sid).filter(i=>i.status!=='revisao'&&ready(i));return l.find(i=>i.status==='aprendendo')||l[0]};
+const current=()=>exs.find(e=>e.status==='pending'||e.status==='submitted');
+const exItems=e=>e.items||e.topics||[];
+const exRef=e=>e.resposta_referencia||e.solucao_referencia||'';
+const counts=sid=>{const l=itemsOf(sid);return {n:l.length,rev:l.filter(i=>i.status==='revisao').length,learn:l.filter(i=>i.status==='aprendendo').length,due:l.filter(isDue).length}};
+const barHTML=c=>'<div class="bar" role="img" aria-label="'+c.rev+' dominados, '+c.learn+' aprendendo, de '+c.n+'">'+(c.n?'<i class="b-rev" style="width:'+(100*c.rev/c.n)+'%"></i><i class="b-learn" style="width:'+(100*c.learn/c.n)+'%"></i>':'')+'</div>';
+const legendHTML=c=>'<div class="legend"><span><i class="sw b-rev"></i><b>'+c.rev+'</b> dominados</span><span><i class="sw b-learn"></i><b>'+c.learn+'</b> aprendendo</span><span><i class="sw" style="background:var(--line)"></i><b>'+(c.n-c.rev-c.learn)+'</b> a começar</span></div>';
+const dotsHTML=h=>h.length?'<div class="dots">'+h.slice(-8).map(x=>'<span class="dot d'+(+x.grade|0)+'" title="'+esc(x.date+': nota '+x.grade+(x.mode==='learn'?' (aprendendo)':''))+'"></span>').join('')+'</div>':'';
+const gradeColor=g=>g>=4?'var(--ok)':g===3?'var(--mid)':'var(--red)';
+
+/* ---------- roteamento ---------- */
+const route=()=>{const h=(location.hash||'').slice(1);return h||'inicio'};
+const go=h=>{if(location.hash==='#'+h)render();else location.hash=h};
+function render(){
+  const r=route(),app=$('#app');
+  if(r!=='exercicio'){pauseClock(true);fxKey=''}
+  $('#top').hidden=r==='exercicio';
+  document.querySelectorAll('.nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.r===r||(a.dataset.r==='assuntos'&&(r==='novo'||r.startsWith('a-')))));
+  const due=items.filter(isDue).length;$('#navDue').hidden=!due;$('#navDue').textContent=due;$('#live').hidden=!current()||r==='exercicio';
+  if(r==='exercicio'){if(!loaded){app.innerHTML='<div class="page"><p class="mut">Carregando…</p></div>';fxKey='';return}return renderEx(app)}
+  if(r!=='novo')backTo='#'+r;
+  if(!loaded){app.innerHTML='<div class="page"><p class="mut">Carregando…</p></div>';return}
+  if(r==='assuntos')app.innerHTML=pgSubjects();
+  else if(r==='novo')return renderNew(app);
+  else if(r.startsWith('a-')&&subj(r.slice(2)))app.innerHTML=pgSubject(subj(r.slice(2)))
+  else if(r==='historico')app.innerHTML=pgHist();
+  else app.innerHTML=pgHome();
+}
+function soft(){const a=document.activeElement;if(route()==='exercicio'){renderEx($('#app'));return}if(a&&a.closest&&a.closest('form'))return;if(document.querySelector('details.menu[open]'))return;render()}
+
+/* ---------- páginas ---------- */
+function pgHome(){
+  if(!subjects.length)return '<div class="page"><div class="card empty"><h2>Comece criando um assunto</h2><p class="mut">Descreva o que você quer aprender e a IA monta um roadmap com os itens, do básico às combinações.</p><button data-nav="novo">Criar assunto</button></div></div>';
+  const due=items.filter(isDue),ex=current();
+  const dueSubs=subjects.map(s=>({s,d:dueOf(s.id)})).filter(x=>x.d.length);
+  const learn=subjects.map(s=>({s,i:nextLearn(s.id)})).filter(x=>x.i);
+  return '<div class="page"><div class="ph"><div><p class="mut" style="margin:0 0 4px">'+esc(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+'</p><h1>Hoje</h1></div></div>'+
+  (ex?'<div class="card" style="margin-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><b>Você tem um exercício em andamento</b><div class="mut small">'+esc(ex.titulo)+' · '+esc(subj(ex.subject)?.name||'')+'</div></div><button data-nav="exercicio">Continuar exercício</button></div>':'')+
+  '<div class="grid2"><div class="card"><div class="ch"><h2>Revisões</h2></div><div style="display:flex;align-items:baseline;gap:12px;margin-bottom:12px"><span class="big'+(due.length?' hot':'')+'">'+due.length+'</span><span class="mut">'+(due.length?(due.length===1?'item vence hoje':'itens vencem hoje'):'nada para revisar hoje')+'</span></div>'+
+  dueSubs.map(x=>'<div class="lrow"><div><b>'+esc(x.s.name)+'</b><span class="mut small">'+esc(x.d.slice(0,3).map(i=>i.name).join(', '))+(x.d.length>3?' e mais '+(x.d.length-3):'')+'</span></div><button class="sm" data-rev="'+esc(x.s.id)+'"'+(ex?' disabled title="Termine o exercício em andamento"':'')+'>Revisar '+x.d.length+'</button></div>').join('')+
+  (due.length?'':'<p class="mut small" style="margin:0">As revisões aparecem aqui quando um item vence.</p>')+'</div>'+
+  '<div class="card"><div class="ch"><h2>Continuar aprendendo</h2></div>'+(learn.length?learn.map(x=>'<div class="lrow"><div><b>'+esc(x.i.name)+'</b><span class="mut small">'+esc(x.s.name)+(x.i.status==='aprendendo'?' · domínio '+(+x.i.mastery||0)+'%':' · novo')+'</span></div><button class="sm sec" data-learn="'+esc(x.i.id)+'"'+(ex?' disabled title="Termine o exercício em andamento"':'')+'>Estudar</button></div>').join(''):'<p class="mut small" style="margin:0">Todos os itens já estão em revisão.</p>')+'</div></div>'+
+  '<div class="ch" style="margin-top:34px"><h2>Progresso</h2><a class="small" href="#assuntos">Ver assuntos</a></div><div class="card">'+subjects.map(s=>{const c=counts(s.id);return '<div class="lrow" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px"><a href="#a-'+esc(s.id)+'" style="text-decoration:none"><b>'+esc(s.name)+'</b><span class="mut small">'+c.rev+' de '+c.n+' dominados</span></a><div>'+barHTML(c)+'</div></div>'}).join('')+'</div>'+
+  '<details class="help card" style="margin-top:26px"><summary>Como funciona</summary><p class="small">Cada item passa por duas fases. <b>Aprendendo:</b> exercícios progressivos até a IA julgar que você domina o item. <b>Em revisão:</b> repetição espaçada. A IA dá uma nota de 0 a 5, que é ajustada pela sua percepção e pelo tempo que você levou. Com nota 0–2 o item volta em 1 dia; com 3, o intervalo é multiplicado por 1,2; com 4, pela facilidade do item; com 5, a facilidade também aumenta.</p><p class="small" style="margin:0">Também dá para usar pelo chat: cole o link desta página numa conversa com o Claude e peça “gera minhas revisões de hoje” ou “como estou em SQL?”. Ele usa o mesmo banco.</p></details></div>';
+}
+function pgSubjects(){
+  return '<div class="page"><div class="ph"><h1>Assuntos</h1><button data-nav="novo">Novo assunto</button></div>'+(subjects.length?'<div class="cards">'+subjects.map(s=>{const c=counts(s.id);
+    return '<a class="card scard" href="#a-'+esc(s.id)+'"><h3>'+esc(s.name)+'</h3><p class="goal">'+esc(s.goal)+'</p>'+barHTML(c)+legendHTML(c)+(c.due?'<span class="duetag">'+plural(c.due,'item para revisar hoje','itens para revisar hoje')+'</span>':'')+'</a>'}).join('')+'</div>':'<div class="card empty"><h2>Nenhum assunto ainda</h2><p class="mut">Crie o primeiro e a IA monta o roadmap.</p><button data-nav="novo">Criar assunto</button></div>')+'</div>';
+}
+function renderNew(app){
+  if(busy==='roadmap'){app.innerHTML='<div class="page"><div class="card empty"><div class="spin"></div><h2>Montando seu roadmap…</h2><p class="mut">A IA está dividindo o assunto em módulos, itens e combinações. Isso leva alguns segundos.</p></div></div>';return}
+  if(app.querySelector('#nf'))return;
+  app.innerHTML='<div class="page"><div class="crumb"><a href="#assuntos">Assuntos</a> / Novo</div><div class="ph"><h1>Novo assunto</h1></div><div class="card"><form class="form" id="nf">'+
+  '<label>Nome<input name="name" required placeholder="Ex.: Docker"></label>'+
+  '<label>Objetivo <span>O que você quer conseguir fazer quando dominar o assunto. Quanto mais concreto, melhor o roadmap.</span><textarea name="goal" required placeholder="Ex.: containerizar uma API Node com Postgres, entender redes e volumes e montar um docker-compose para desenvolvimento."></textarea></label>'+
+  '<label>Seu nível hoje<select name="level"><option value="iniciante">Iniciante, nunca estudei</option><option value="básico">Sei o básico</option><option value="intermediário">Intermediário</option><option value="avançado">Avançado, quero aprofundar</option></select></label>'+
+  '<div style="display:flex;gap:10px;flex-wrap:wrap"><button'+(sample?'':' disabled')+'>Gerar roadmap</button><button type="button" class="sec" data-nav="assuntos">Cancelar</button></div>'+
+  (sample?'':'<p class="mut small" style="margin:0">A IA não está disponível nesta visualização. Abra a página no claude.ai ou peça pelo chat.</p>')+(genErr?'<p class="msg err">'+esc(genErr)+'</p>':'')+'</form></div></div>';
+}
+function pgSubject(s){
+  const c=counts(s.id),due=dueOf(s.id),nx=nextLearn(s.id),list=itemsOf(s.id),a=s.analysis,ex=current();
+  const mods=[];for(const i of list){let m=mods.find(x=>x.n===(i.module||'Geral'));if(!m)mods.push(m={n:i.module||'Geral',l:[]});m.l.push(i)}
+  const itemHTML=i=>{const h=i.history||[];const pre=(i.prereqs||[]).map(itm).filter(x=>x&&x.status!=='revisao');
+    const meta=i.status==='revisao'?dotsHTML(h)+'<span class="'+(isDue(i)?'late':'')+'">'+(isDue(i)?'Revisar hoje':'Próxima: '+esc(fmtD(i.due)))+'</span>':
+      i.status==='aprendendo'?'<span>Domínio '+(+i.mastery||0)+'%</span>':'<span>'+(pre.length?'Depois de '+esc(pre.map(x=>x.name).join(', ')):'Pronto para começar')+'</span>';
+    const prim=i.status==='revisao'?'<button class="sm sec" data-prac="'+esc(i.id)+'"'+(ex?' disabled':'')+'>Praticar</button>':'<button class="sm" data-learn="'+esc(i.id)+'"'+(ex?' disabled':'')+'>Estudar</button>';
+    return '<div class="it"><span class="ring '+esc(i.status)+'" style="--p:'+(+i.mastery||0)+'" title="'+esc({novo:'A começar',aprendendo:'Aprendendo',revisao:'Dominado, em revisão'}[i.status]||'')+'"></span><div><span class="nm">'+esc(i.name)+'</span>'+(i.kind==='combo'?'<span class="kind">combinação</span>':'')+(i.description?'<div class="d">'+esc(i.description)+'</div>':'')+(i.lastNote?'<div class="note">IA: '+esc(i.lastNote)+'</div>':'')+'</div><div class="meta">'+meta+'</div><div class="ia">'+prim+
+    '<details class="menu"><summary aria-label="Mais ações">···</summary><div class="pop">'+(i.status==='novo'?'<button data-know="'+esc(i.id)+'">'+(arm.has('k'+i.id)?'Confirmar: já sei':'Já sei, pular para revisão')+'</button>':'')+'<button class="danger" data-deli="'+esc(i.id)+'">'+(arm.has('d'+i.id)?'Confirmar remoção':'Remover item')+'</button></div></details></div></div>'};
+  return '<div class="page"><div class="crumb"><a href="#assuntos">Assuntos</a> / '+esc(s.name)+'</div>'+
+  '<div class="ph"><div><h1>'+esc(s.name)+'</h1><p class="mut" style="margin:8px 0 0;max-width:72ch">'+esc(s.goal)+'</p></div><details class="menu"><summary aria-label="Opções do assunto">···</summary><div class="pop"><button class="danger" data-dels="'+esc(s.id)+'">'+(arm.has('s'+s.id)?'Confirmar: apagar tudo':'Apagar assunto')+'</button></div></details></div>'+
+  '<div class="stats"><div class="stat"><b style="color:var(--ok)">'+c.rev+'</b><span>dominados</span></div><div class="stat"><b style="color:var(--mid)">'+c.learn+'</b><span>aprendendo</span></div><div class="stat"><b>'+(c.n-c.rev-c.learn)+'</b><span>a começar</span></div></div>'+barHTML(c)+
+  (ex?'<p class="msg">Há um exercício em andamento. <a href="#exercicio">Continue ou descarte</a> antes de começar outro.</p>':'')+
+  '<div class="acts"><button data-rev="'+esc(s.id)+'"'+(due.length&&!ex?'':' disabled')+'>'+(due.length?'Revisar '+plural(due.length,'item','itens'):'Nada para revisar hoje')+'</button><button class="sec" '+(nx&&!ex?'data-learn="'+esc(nx.id)+'"':'disabled')+'>'+(nx?'Continuar: '+esc(nx.name):'Tudo em revisão')+'</button><button class="sec" data-anl="'+esc(s.id)+'"'+(sample&&list.length&&!busy?'':' disabled')+'>'+(busy==='anl'?'Analisando…':'Analisar meu progresso')+'</button></div>'+
+  (a?'<details class="card analysis" open><summary style="cursor:pointer;list-style:none"><h3>Análise da IA <span class="mut small" style="font-weight:400">· '+esc(fmtD(a.date))+'</span></h3></summary><p style="margin:10px 0">'+esc(a.resumo)+'</p>'+(a.fortes?.length?'<b class="small">Pontos fortes</b><ul class="small">'+a.fortes.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(a.fracos?.length?'<b class="small">A reforçar</b><ul class="small">'+a.fracos.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(a.proximo_passo?'<p class="small" style="margin:0"><b>Próximo passo:</b> '+esc(a.proximo_passo)+'</p>':'')+'</details>':'')+
+  mods.map(m=>{const d=m.l.filter(i=>i.status==='revisao').length;return '<section class="mod"><div class="modh"><h3>'+esc(m.n)+'</h3><span class="mut small">'+d+'/'+m.l.length+' dominados</span></div><div class="items">'+m.l.map(itemHTML).join('')+'</div></section>'}).join('')+
+  '<form class="addi" id="ai"><input name="n" required placeholder="Adicionar item ao roadmap" aria-label="Nome do item"><input name="m" placeholder="Módulo" list="mods" aria-label="Módulo" style="flex:0 1 200px"><datalist id="mods">'+mods.map(m=>'<option value="'+esc(m.n)+'">').join('')+'</datalist><button class="sec">Adicionar</button></form></div>';
+}
+function pgHist(){
+  const g=exs.filter(e=>e.status==='graded'&&(!histF||e.subject===histF));
+  return '<div class="page"><div class="ph"><h1>Histórico</h1>'+(subjects.length>1?'<label class="filter small">Assunto<select id="hf"><option value="">Todos</option>'+subjects.map(s=>'<option value="'+esc(s.id)+'"'+(histF===s.id?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label>':'')+'</div>'+
+  (g.length?'<div class="items">'+g.map(e=>{const fg=e.finalGrades||{};const ids=exItems(e);const avg=ids.length?ids.reduce((a,id)=>a+(+fg[id]||0),0)/ids.length:0;
+    return '<details class="h"><summary><div class="hrow"><div><b>'+esc(e.titulo||'Exercício')+'</b><div class="mut small">'+esc(subj(e.subject)?.name||'')+' · '+(e.mode==='learn'?'aprendizado':'revisão')+' · '+esc(fmtD((e.gradedAt||'').slice(0,10)))+' · '+fmtT(e.secs)+'</div><div class="small">'+esc(ids.map(id=>(itm(id)?.name||id)+': '+(fg[id]??'–')).join(' · '))+'</div></div><span class="score" style="color:'+gradeColor(Math.round(avg))+'">'+avg.toFixed(1).replace('.',',')+'</span></div></summary>'+
+    '<p class="prompt small" style="margin-top:12px">'+esc(e.enunciado)+'</p><p class="small"><b>Sua resposta</b></p><pre>'+esc(e.solution)+'</pre><p class="small"><b>Correção</b></p><p class="prompt small">'+esc(e.feedback)+'</p>'+((e.resposta_sugerida||e.solucao_sugerida)?'<p class="small"><b>Resposta sugerida</b></p><pre>'+esc(e.resposta_sugerida||e.solucao_sugerida)+'</pre>':'')+'</details>'}).join('')+'</div>':'<div class="card empty"><h2>Nada por aqui ainda</h2><p class="mut">Os exercícios corrigidos aparecem aqui, com sua resposta e o feedback.</p></div>')+'</div>';
+}
+
+/* ---------- exercício (modo foco) ---------- */
+const exitHTML=(label='Sair')=>'<button class="ghost sm" data-exit>← '+label+'</button>';
+function shell(head,body,foot){return '<div class="fx"><div class="fxh"><div class="fxhin">'+head+'</div></div>'+body+(foot?'<div class="fxf"><div class="fxfin">'+foot+'</div></div>':'')+'</div>'}
+function renderEx(app){
+  const ex=current(),last=!ex&&lastId&&exs.find(e=>e.id===lastId&&e.status==='graded');
+  const key=[ex?.id,ex?.status,genMsg,genErr,last?.id,busy==='grade',!!sample,loaded].join('|');
+  if(key===fxKey)return;fxKey=key;clearInterval(tick);
+  if(genMsg&&!ex){app.innerHTML=shell(exitHTML('Cancelar')+'<div class="fxt"><b>Preparando exercício</b></div>','<div class="res"><div class="card empty"><div class="spin"></div><h2>'+esc(genMsg)+'</h2><p class="mut">A IA está montando o exercício e conferindo a resposta de referência.</p></div></div>');return}
+  if(genErr&&!ex){app.innerHTML=shell(exitHTML('Voltar')+'<div class="fxt"><b>Exercício</b></div>','<div class="res"><div class="card empty"><h2>Não deu para gerar o exercício</h2><p class="msg err">'+esc(genErr)+'</p><p style="margin-top:16px"><button data-exit>Voltar</button></p></div></div>');return}
+  if(last)return renderResult(app,last);
+  if(!ex){app.innerHTML=shell(exitHTML('Voltar')+'<div class="fxt"><b>Exercício</b></div>','<div class="res"><div class="card empty"><h2>Nenhum exercício aberto</h2><p class="mut">Comece uma revisão em Hoje ou estude um item na página do assunto.</p><button data-nav="inicio">Ir para Hoje</button></div></div>');return}
+  const s=subj(ex.subject),hasSQL=!!(ex.schema_sql||'').trim(),pend=ex.status==='pending',grading=busy==='grade';
+  if(clock?.id!==ex.id)clock={id:ex.id,base:+ex.elapsed||0,t0:null};
+  if(pend&&!grading&&!clock.t0&&!document.hidden)clock.t0=Date.now();
+  const draft=(()=>{try{return localStorage.getItem('est-'+ex.id)}catch(e){return null}})()??ex.draft??'';
+  const head=exitHTML('Sair')+'<div class="fxt"><b>'+esc(ex.titulo||'Exercício')+'</b><span>'+esc(s?.name||'')+' · '+(ex.mode==='learn'?'Aprendizado':'Revisão')+' · ~'+esc(ex.minutos_esperados||'?')+' min</span></div><span class="timer" id="tm" title="Tempo ativo no exercício">0:00</span>'+
+    '<details class="menu"><summary aria-label="Mais opções">···</summary><div class="pop"><button class="danger" data-drop>'+(arm.has('drop')?'Confirmar descarte':'Descartar exercício')+'</button></div></details>';
+  const body='<div class="fxb"><div class="card prob"><div class="tags"><span class="tag mode">'+(ex.mode==='learn'?'Aprendizado':'Revisão')+'</span>'+exItems(ex).map(id=>'<span class="tag">'+esc(itm(id)?.name||id)+'</span>').join('')+'</div><h2>'+esc(ex.titulo||'Exercício')+'</h2><p class="prompt">'+esc(ex.enunciado)+'</p>'+(hasSQL?'<div id="tbls"><p class="mut small">Carregando tabelas…</p></div>':'')+'</div>'+
+    '<div class="ans"><textarea id="ed" class="code" spellcheck="false" aria-label="Sua resposta" placeholder="'+(hasSQL?'Escreva sua query. Ctrl+Enter executa.':'Escreva sua resposta: texto, código, comandos ou o desenho do sistema em tópicos.')+'"'+(pend&&!grading?'':' readonly')+'></textarea>'+(hasSQL&&pend?'<div><button class="sec" data-run>Executar query</button></div>':'')+'<div id="out"></div>'+
+    (!pend||grading?'<div class="card empty" style="padding:24px">'+(grading?'<div class="spin"></div><h2 style="font-size:20px">Corrigindo…</h2><p class="mut small" style="margin:0">A IA está avaliando cada item.</p>':'<h2 style="font-size:20px">Resposta enviada</h2><p class="mut small">A correção não terminou.</p><button data-grade'+(sample?'':' disabled')+'>Corrigir agora</button>'+(sample?'':'<p class="mut small">Ou peça no chat: “corrige meu exercício pendente”.</p>'))+'</div>':'')+'</div></div>';
+  const foot=pend&&!grading?'<span class="small mut">Como foi?</span><span class="seg" role="group" aria-label="Como foi">'+[['facil','Fácil'],['ok','Ok'],['dificil','Difícil']].map(([v,l])=>'<button data-p="'+v+'" aria-pressed="'+(perceived===v)+'">'+l+'</button>').join('')+'</span><button data-send>Enviar para correção</button>':'';
+  app.innerHTML=shell(head,body,foot);
+  const ed=$('#ed');ed.value=pend?draft:(ex.solution||'');
+  ed.addEventListener('input',()=>{try{localStorage.setItem('est-'+ex.id,ed.value)}catch(e){}});
+  ed.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('[data-run]')?.click()}if(e.key==='Tab'&&!e.shiftKey&&!ed.readOnly){e.preventDefault();ed.setRangeText('  ',ed.selectionStart,ed.selectionEnd,'end')}});
+  if(hasSQL)getSQL().then(()=>{const t=$('#tbls');if(!t)return;try{t.innerHTML='<p class="small"><b>Tabelas</b></p>'+tables(ex.schema_sql).map(x=>'<div class="tname">'+esc(x.n)+'</div>'+tblHTML(x.r,15)).join('')}catch(e){t.innerHTML='<p class="msg err">Erro no schema: '+esc(e.message)+'</p>'}},e=>{const t=$('#tbls');if(t)t.innerHTML='<p class="msg err">'+esc(e.message)+'</p>'});
+  const upd=()=>{const el=$('#tm');if(el)el.textContent=fmtT(pend?elapsed():ex.secs)};upd();if(pend)tick=setInterval(upd,1000);
+}
+function renderResult(app,e){
+  const fg=e.finalGrades||{},ag=e.notas||{},ch=e.changes||{},s=subj(e.subject),ids=exItems(e);
+  const avg=ids.length?ids.reduce((a,id)=>a+(+fg[id]||0),0)/ids.length:0;const nx=nextFor(e.subject,e.mode);
+  app.innerHTML=shell(exitHTML('Voltar')+'<div class="fxt"><b>Resultado</b><span>'+esc(s?.name||'')+' · '+(e.mode==='learn'?'Aprendizado':'Revisão')+'</span></div>',
+  '<div class="res"><div class="verdict"><span class="vmark" style="background:'+gradeColor(Math.round(avg))+'">'+avg.toFixed(1).replace('.',',')+'</span><div><h1 style="font-size:clamp(26px,3.4vw,34px)">'+(e.correta?'Correto':'Ainda não')+'</h1><p class="mut" style="margin:4px 0 0">'+esc(e.titulo)+' · '+fmtT(e.secs)+' · você achou '+esc({facil:'fácil',ok:'ok',dificil:'difícil'}[e.perceived]||'–')+'</p></div></div>'+
+  '<div class="card grades">'+ids.map(id=>{const c=ch[id]||{};const info=c.promoted?'Dominado! Entra em revisão amanhã.':c.mastery!=null?'Domínio estimado '+c.mastery+'%. Continua aprendendo.':'Próxima revisão em '+plural(c.interval??0,'dia','dias')+' ('+fmtD(c.due)+').';
+    return '<div class="gr"><div><b>'+esc(itm(id)?.name||id)+'</b><div class="mut small">'+esc(info)+(c.why?.length?' Nota da IA '+esc(ag[id])+', ajustada: '+esc(c.why.join(', '))+'.':'')+'</div></div><span class="score" style="color:'+gradeColor(+fg[id])+'">'+esc(fg[id]??'–')+'</span></div>'}).join('')+'</div>'+
+  '<div class="card"><h2 style="font-size:20px;margin-bottom:8px">Correção</h2><p class="prompt" style="margin:0">'+esc(e.feedback)+'</p>'+((e.resposta_sugerida||e.solucao_sugerida)?'<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Ver resposta sugerida</summary><pre style="white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:8px;font-size:14px">'+esc(e.resposta_sugerida||e.solucao_sugerida)+'</pre></details>':'')+'<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Ver sua resposta</summary><pre style="white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:8px;font-size:14px">'+esc(e.solution)+'</pre></details></div></div>',
+  (nx?'<span class="small mut">'+esc(nx.label)+'</span><button data-next>'+esc(nx.btn)+'</button>':'')+'<button class="sec" data-exit>Voltar para '+esc(s?.name||'o início')+'</button>');
+}
+function nextFor(sid,mode){
+  if(!subj(sid))return null;const d=dueOf(sid),n=nextLearn(sid);
+  if(mode==='review'&&d.length)return {label:plural(d.length,'item ainda vence hoje','itens ainda vencem hoje'),btn:'Próxima revisão',fn:()=>generate(sid,'review',d.slice(0,3).map(i=>i.id))};
+  if(n)return {label:'Próximo: '+n.name,btn:'Continuar aprendendo',fn:()=>generate(sid,'learn',[n.id])};
+  if(d.length)return {label:plural(d.length,'item vence hoje','itens vencem hoje'),btn:'Revisar',fn:()=>generate(sid,'review',d.slice(0,3).map(i=>i.id))};
+  return null;
+}
+
+/* ---------- cronômetro (só conta com o exercício aberto e visível) ---------- */
+const elapsed=()=>clock?clock.base+(clock.t0?(Date.now()-clock.t0)/1000:0):0;
+function pauseClock(save){
+  if(!clock||!clock.t0)return;clock.base=elapsed();clock.t0=null;clearInterval(tick);
+  const ex=current();if(save&&ex&&ex.id===clock.id&&ex.status==='pending'){const ed=$('#ed');const upd={elapsed:Math.round(clock.base)};if(ed&&!ed.readOnly)upd.draft=ed.value;db?.doc('exercises/'+ex.id).update(upd).catch(()=>{})}
+}
+document.addEventListener('visibilitychange',()=>{if(route()!=='exercicio')return;if(document.hidden)pauseClock(true);else if(clock&&current()?.status==='pending'&&busy!=='grade'){clock.t0=Date.now();clearInterval(tick);tick=setInterval(()=>{const el=$('#tm');if(el)el.textContent=fmtT(elapsed())},1000)}});
+
+/* ---------- IA: roadmap ---------- */
+async function makeRoadmap(f){
+  const E=f.elements,name=E.name.value.trim(),goal=E.goal.value.trim(),level=E.level.value;if(!name||!goal||busy)return;
+  busy='roadmap';genErr='';render();
+  const prompt='Você é um especialista em ensino de tecnologia. Monte o roadmap de estudo para o assunto "'+name+'".\nObjetivo do aluno: '+goal+'\nNível atual declarado: '+level+'\n\nQuebre o assunto em itens pequenos e praticáveis com exercícios (um conceito ou habilidade por item, 15 a 35 itens no total), agrupados em módulos em ordem de aprendizado. Pule o que o nível declarado já cobre. Cada item pode ter pré-requisitos (ids de itens anteriores). Depois proponha de 2 a 6 COMBINAÇÕES: itens que juntam vários outros quando faz sentido praticá-los juntos (ex.: em SQL, WHERE + GROUP BY + HAVING).\nResponda APENAS com JSON: {"modulos":[{"nome":string,"itens":[{"id":"slug-curto","nome":string,"descricao":"uma frase sobre o que dominar","prereqs":["ids"]}]}],"combinacoes":[{"id":"slug-curto","nome":string,"descricao":string,"componentes":["ids de itens"]}]}';
+  try{
+    const r=await sample.json(prompt,{modelTier:'complex'});
+    let sid=slug(name);if(subj(sid))sid+='-'+Date.now().toString(36).slice(-4);
+    const map={},out=[];let order=0;
+    for(const m of r.modulos||[])for(const it of m.itens||[]){if(!it?.nome)continue;let k=slug(it.id||it.nome);while(map[k])k+='-2';map[k]=sid+'--'+k;out.push({key:k,module:String(m.nome||'Geral'),name:String(it.nome),description:String(it.descricao||''),pre:it.prereqs||[],kind:'base'})}
+    for(const c of r.combinacoes||[]){if(!c?.nome)continue;let k=slug(c.id||c.nome);while(map[k])k+='-2';map[k]=sid+'--'+k;out.push({key:k,module:'Combinações',name:String(c.nome),description:String(c.descricao||''),pre:c.componentes||[],kind:'combo'})}
+    if(!out.length)throw new Error('A IA não devolveu itens.');
+    await db.doc('subjects/'+sid).set({name,goal,level,created:today()});
+    for(const o of out)await db.doc('items/'+map[o.key]).set({subject:sid,module:o.module,name:o.name,description:o.description,kind:o.kind,prereqs:o.pre.map(p=>map[slug(p)]).filter(Boolean),order:order++,status:'novo',mastery:0,interval:0,ease:2.5,lapses:0,history:[]});
+    busy=false;go('a-'+sid);
+  }catch(e){busy=false;genErr='Não deu para montar o roadmap: '+(e.message||e.code||e);$('#app').innerHTML='';render()}
+}
+
+/* ---------- IA: exercício ---------- */
+async function generate(sid,mode,ids){
+  if(busy||!sample||!ids.length)return;if(current()){go('exercicio');return}
+  const s=subj(sid);if(!s)return;
+  busy='gen';genErr='';lastId=null;genMsg=mode==='learn'?'Preparando o próximo passo…':'Montando sua revisão…';go('exercicio');
+  const its=ids.map(itm).filter(Boolean),recent=exs.filter(e=>e.subject===sid).slice(0,8).map(e=>e.titulo).filter(Boolean);
+  const mastered=itemsOf(sid).filter(i=>i.status==='revisao'&&!ids.includes(i.id)).slice(0,12).map(i=>i.name);
+  const desc=i=>'- id "'+i.id+'": '+i.name+(i.description?' ('+i.description+')':'')+' · notas recentes: '+((i.history||[]).slice(-5).map(h=>h.grade).join(',')||'nenhuma')+(i.lastNote?' · última observação: '+i.lastNote:'');
+  let prompt='Você é um tutor rigoroso de "'+s.name+'". Objetivo do aluno: '+s.goal+'\n\n';
+  if(mode==='learn'){const i=its[0];prompt+='MODO APRENDIZADO. O aluno está aprendendo este item:\n'+desc(i)+'\nDomínio estimado atual: '+(+i.mastery||0)+'/100.\nGere o PRÓXIMO exercício da progressão: abaixo de 30, introdutório e focado num único aspecto; de 30 a 70, intermediário; acima de 70, desafiador, com casos de borda'+(mastered.length?' e podendo combinar com itens que o aluno já domina: '+mastered.join(', '):'')+'. Ataque os pontos fracos apontados na última observação.'}
+  else prompt+='MODO REVISÃO (repetição espaçada). Gere UM exercício que exija TODOS estes itens, sem dizer no enunciado quais técnicas ou conceitos usar:\n'+its.map(desc).join('\n')+'\nIntervalos maiores = itens mais consolidados = exercício mais exigente.';
+  prompt+='\nEvite repetir exercícios recentes: '+(recent.join('; ')||'nenhum')+'.\nEscolha o formato que melhor treina o item: escrever código ou comandos, query, explicar um conceito com as próprias palavras, projetar um sistema, analisar um cenário ou depurar um problema. A resposta deve caber num campo de texto. Se, e somente se, o exercício for uma query SQL, inclua schema_sql (CREATE TABLE + INSERT compatíveis com SQLite, até 4 tabelas, até 15 linhas cada, com casos de borda) para o aluno executar; caso contrário, schema_sql vazio.\nResponda APENAS com JSON: {"titulo":string curto,"enunciado":string em português com todo o contexto necessário e o que exatamente deve ser entregue,"schema_sql":string,"resposta_referencia":string,"criterios":[strings: o que a correção deve verificar],"minutos_esperados":número}';
+  try{
+    let ex=null,err='';
+    for(let k=0;k<2&&!ex;k++){
+      const r=await sample.json(prompt+(err?'\nA tentativa anterior falhou: '+err+'. Corrija.':''),{modelTier:'default'});
+      if(!busy)return;
+      if(!r?.enunciado){err='resposta sem enunciado';continue}
+      if((r.schema_sql||'').trim()){try{await getSQL();run(r.schema_sql,r.resposta_referencia)}catch(e){err='SQL não executou: '+(e.message||e);continue}}
+      ex=r;
+    }
+    if(!ex)throw new Error(err);
+    perceived=null;clock=null;
+    await db.doc('exercises/e'+Date.now()).set({subject:sid,mode,items:ids,titulo:String(ex.titulo||'Exercício'),enunciado:String(ex.enunciado),schema_sql:String(ex.schema_sql||''),resposta_referencia:String(ex.resposta_referencia||''),criterios:(ex.criterios||[]).map(String),minutos_esperados:+ex.minutos_esperados||10,status:'pending',source:'pagina',elapsed:0,created:new Date().toISOString()});
+    for(const i of its)if(mode==='learn'&&i.status==='novo')await db.doc('items/'+i.id).update({status:'aprendendo'});
+    genMsg='';busy=false;
+  }catch(e){if(!busy)return;genMsg='';busy=false;genErr=String(e.message||e.code||e)}
+  if(route()==='exercicio')renderEx($('#app'));
+}
+
+/* ---------- IA: correção ---------- */
+async function grade(ex){
+  if(busy||!sample)return;busy='grade';if(route()==='exercicio')renderEx($('#app'));
+  try{
+    const s=subj(ex.subject)||{name:'',goal:''},ids=exItems(ex),learn=ex.mode==='learn';
+    let cmp=null;if((ex.schema_sql||'').trim()){await getSQL();cmp=compare(ex.schema_sql,ex.solution,exRef(ex))}
+    const its=ids.map(id=>itm(id)||{id,name:id});
+    const prompt='Você é um corretor rigoroso de "'+s.name+'". Corrija a resposta do aluno.\n\nENUNCIADO:\n'+ex.enunciado+(ex.schema_sql?'\n\nSCHEMA (SQLite):\n'+ex.schema_sql:'')+'\n\nRESPOSTA DE REFERÊNCIA:\n'+exRef(ex)+'\n\nCRITÉRIOS:\n'+((ex.criterios||[]).join('\n')||'(não informados)')+'\n\nRESPOSTA DO ALUNO:\n'+ex.solution+
+    (cmp?'\n\nCOMPARAÇÃO AUTOMÁTICA DO RESULTADO DA QUERY: '+cmp.st+(cmp.msg?' ('+cmp.msg+')':'')+(cmp.rows!=null?' · aluno '+cmp.rows+' linhas, referência '+cmp.exp:''):'')+
+    '\n\nUma resposta diferente da referência pode estar certa. Avalie cada item separadamente:\n'+its.map(i=>'- id "'+i.id+'": '+i.name+(learn?' · domínio atual '+(+i.mastery||0)+'/100 · notas anteriores: '+((i.history||[]).slice(-5).map(h=>h.grade).join(',')||'nenhuma'):'')).join('\n')+
+    '\nEscala por item: 5 = correto e completo, com domínio claro; 4 = correto com pequenos deslizes; 3 = chegou lá com erros ou de forma frágil; 0-2 = errou o conceito. Não considere tempo nem dificuldade percebida.'+
+    (learn?'\nComo é aprendizado, estime também "nivel" (0-100), o domínio do item após este exercício, e "dominado": true SOMENTE se esta resposta for nota 4+ num exercício já desafiador e o histórico mostrar consistência. Na dúvida, false.':'')+
+    '\nResponda APENAS com JSON: {"itens":{"<id>":{"nota":inteiro 0-5'+(learn?',"nivel":inteiro 0-100,"dominado":boolean':'')+',"observacao":"uma frase sobre o ponto mais fraco deste item, para guiar o próximo exercício"}},"correta":boolean,"feedback":"em português, direto: o que acertou, o que errou, como melhorar","resposta_sugerida":"uma resposta exemplar, ou vazio se a do aluno já é ótima"}';
+    const r=await sample.json(prompt,{modelTier:'default'});
+    const notas={},finalGrades={},changes={};
+    for(const id of ids){
+      const it=itm(id),o=r.itens?.[id]||{};let q=Math.round(+o.nota);if(!(q>=0&&q<=5))q=0;notas[id]=q;if(!it)continue;
+      const note=String(o.observacao||'').slice(0,300);const hrec={date:today(),grade:q,mode:ex.mode||'review',secs:Math.round(ex.secs||0),perceived:ex.perceived,exercise:ex.id};
+      if(learn){
+        finalGrades[id]=q;const lv=Math.max(0,Math.min(100,Math.round(+o.nivel||0)));const prom=!!o.dominado&&q>=4;
+        changes[id]=prom?{promoted:true,due:addDays(today(),1),interval:1}:{mastery:lv};
+        await db.doc('items/'+id).update(prom?{status:'revisao',mastery:100,interval:1,ease:2.5,due:addDays(today(),1),lastNote:note,history:[...(it.history||[]),hrec].slice(-40)}:{status:'aprendendo',mastery:lv,lastNote:note,history:[...(it.history||[]),hrec].slice(-40)});
+      }else{
+        const {g,why}=finalGrade(q,ex);finalGrades[id]=g;hrec.grade=g;hrec.ai=q;const sc=schedule(it,g);changes[id]={...sc,why};
+        await db.doc('items/'+id).update({...sc,lastReview:today(),lastGrade:g,lastNote:note,history:[...(it.history||[]),hrec].slice(-40)});
+      }
+    }
+    lastId=ex.id;
+    await db.doc('exercises/'+ex.id).update({status:'graded',notas,finalGrades,changes,correta:!!r.correta,feedback:String(r.feedback||''),resposta_sugerida:String(r.resposta_sugerida||''),compare:cmp?.st||'',gradedAt:new Date().toISOString(),draft:''});
+    try{localStorage.removeItem('est-'+ex.id)}catch(e){}
+    busy=false;
+  }catch(e){busy=false;lastId=null;fxKey='';if(route()==='exercicio'){renderEx($('#app'));const o=$('#out');if(o)o.innerHTML='<p class="msg err">A correção falhou: '+esc(e.message||e.code||e)+'. Tente “Corrigir agora”.</p>'}return}
+  fxKey='';if(route()==='exercicio')renderEx($('#app'));
+}
+
+/* ---------- IA: análise ---------- */
+async function analyze(sid){
+  if(busy||!sample)return;busy='anl';render();const s=subj(sid);
+  const rows=itemsOf(sid).map(i=>'- '+i.name+' ['+i.status+'] '+(i.status==='revisao'?'intervalo '+(i.interval||0)+'d, facilidade '+(i.ease||2.5)+', falhas '+(i.lapses||0):'domínio '+(+i.mastery||0)+'%')+' · notas: '+((i.history||[]).slice(-6).map(h=>h.grade).join(',')||'-')+(i.lastNote?' · obs: '+i.lastNote:'')).join('\n');
+  try{
+    const r=await sample.json('Você acompanha um aluno estudando "'+s.name+'". Objetivo: '+s.goal+'\nEstado de cada item do roadmap:\n'+rows+'\n\nAvalie o progresso de forma honesta e concreta. Responda APENAS com JSON: {"resumo":"2-3 frases sobre onde o aluno está em relação ao objetivo","fortes":["até 4"],"fracos":["até 4, citando itens"],"proximo_passo":"uma recomendação concreta"}',{modelTier:'default'});
+    await db.doc('subjects/'+sid).update({analysis:{date:today(),resumo:String(r.resumo||''),fortes:(r.fortes||[]).map(String).slice(0,4),fracos:(r.fracos||[]).map(String).slice(0,4),proximo_passo:String(r.proximo_passo||'')}});
+  }catch(e){}
+  busy=false;render();
+}
+
+/* ---------- eventos ---------- */
+const armIt=(k,rer)=>{arm.add(k);rer();setTimeout(()=>{if(arm.delete(k))rer()},4000)};
+const reopen=sel=>{render();const b=document.querySelector(sel);b?.closest('details.menu')?.setAttribute('open','');b?.focus()};
+document.addEventListener('click',async ev=>{
+  for(const m of document.querySelectorAll('details.menu[open]'))if(!m.contains(ev.target))m.removeAttribute('open');
+  const el=ev.target.closest('button');if(!el||el.disabled)return;const ex=current(),d=el.dataset;
+  if(d.nav!==undefined){go(d.nav);return}
+  if(d.exit!==undefined){if(busy==='gen'){busy=false;genMsg=''}genErr='';if(!current())lastId=null;pauseClock(true);location.hash=backTo.slice(1)||'inicio';return}
+  if(d.rev){const ids=dueOf(d.rev).slice(0,3).map(i=>i.id);generate(d.rev,'review',ids);return}
+  if(d.learn){generate(itm(d.learn)?.subject,'learn',[d.learn]);return}
+  if(d.prac){generate(itm(d.prac)?.subject,'review',[d.prac]);return}
+  if(d.anl){analyze(d.anl);return}
+  if(d.know){const k='k'+d.know;if(arm.has(k)){arm.delete(k);await db.doc('items/'+d.know).update({status:'revisao',mastery:100,interval:1,ease:2.5,due:addDays(today(),1)})}else{arm.add(k);reopen('[data-know="'+CSS.escape(d.know)+'"]');setTimeout(()=>{if(arm.delete(k))soft()},4000)}return}
+  if(d.deli){const k='d'+d.deli;if(arm.has(k)){arm.delete(k);await db.doc('items/'+d.deli).delete()}else{arm.add(k);reopen('[data-deli="'+CSS.escape(d.deli)+'"]');setTimeout(()=>{if(arm.delete(k))soft()},4000)}return}
+  if(d.dels){const k='s'+d.dels;if(arm.has(k)){arm.delete(k);const sid=d.dels;go('assuntos');for(const i of itemsOf(sid))await db.doc('items/'+i.id).delete();await db.doc('subjects/'+sid).delete()}else{arm.add(k);reopen('[data-dels="'+CSS.escape(d.dels)+'"]');setTimeout(()=>{if(arm.delete(k))soft()},4000)}return}
+  if(d.p){perceived=d.p;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===el));return}
+  if(d.next!==undefined){const e=exs.find(x=>x.id===lastId);const n=e&&nextFor(e.subject,e.mode);lastId=null;fxKey='';n?n.fn():go('inicio');return}
+  if(!ex)return;
+  if(d.drop!==undefined){if(arm.has('drop')){arm.delete('drop');clock=null;await db.doc('exercises/'+ex.id).update({status:'discarded'});try{localStorage.removeItem('est-'+ex.id)}catch(e){}location.hash=backTo.slice(1)||'inicio'}else{arm.add('drop');el.textContent='Confirmar descarte';setTimeout(()=>{if(arm.delete('drop')&&el.isConnected)el.textContent='Descartar exercício'},4000)}return}
+  if(d.run!==undefined){const o=$('#out');try{await getSQL();const r=run(ex.schema_sql,$('#ed').value);o.innerHTML='<div class="card" style="padding:14px"><p class="small mut" style="margin:0 0 6px">'+plural(r.values.length,'linha','linhas')+'</p>'+tblHTML(r)+'</div>'}catch(e){o.innerHTML='<p class="msg err">'+esc(e.message||e)+'</p>'}return}
+  if(d.send!==undefined){
+    const o=$('#out'),sol=$('#ed').value.trim();
+    if(!sol){o.innerHTML='<p class="msg err">Escreva sua resposta antes de enviar.</p>';return}
+    if(!perceived){o.innerHTML='<p class="msg err">Marque como foi: fácil, ok ou difícil.</p>';$('.seg')?.scrollIntoView({block:'nearest'});return}
+    el.disabled=true;const secs=Math.round(elapsed());if(clock)clock.t0=null;clearInterval(tick);
+    try{await db.doc('exercises/'+ex.id).update({status:'submitted',solution:sol,perceived,secs,elapsed:secs,submittedAt:new Date().toISOString()})}catch(e){el.disabled=false;o.innerHTML='<p class="msg err">Não consegui salvar: '+esc(e.message||e.code)+'</p>';return}
+    const fresh={...ex,status:'submitted',solution:sol,perceived,secs};perceived=null;if(sample)grade(fresh);return}
+  if(d.grade!==undefined)grade(ex);
+});
+document.addEventListener('change',e=>{if(e.target.id==='hf'){histF=e.target.value;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){for(const m of document.querySelectorAll('details.menu[open]'))m.removeAttribute('open')}});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target;if(!db)return;
+  if(f.id==='nf')makeRoadmap(f);
+  else if(f.id==='ai'){const sid=route().slice(2),n=f.elements.n.value.trim();if(!n||!subj(sid))return;let id=sid+'--'+slug(n);if(itm(id))id+='-'+Date.now().toString(36).slice(-4);
+    const mx=Math.max(0,...itemsOf(sid).map(i=>i.order||0));f.querySelector('button').disabled=true;
+    await db.doc('items/'+id).set({subject:sid,module:f.elements.m.value.trim()||'Geral',name:n,description:'',kind:'base',prereqs:[],order:mx+1,status:'novo',mastery:0,interval:0,ease:2.5,lapses:0,history:[]});document.activeElement?.blur();render()}
+});
+window.addEventListener('hashchange',()=>{window.scrollTo(0,0);render()});
+
+/* ---------- boot ---------- */
+render();
+(async()=>{
+  const to=setTimeout(()=>{if(!loaded)$('#app').innerHTML='<div class="page"><p class="msg">O banco ainda não respondeu. A página continua tentando sozinha.</p></div>'},10000);
+  db=await claude.use('db');
+  if(!db){clearTimeout(to);$('#app').innerHTML='<div class="page"><div class="card empty"><h2>Banco indisponível</h2><p class="mut">Abra esta página no claude.ai com sua conta conectada.</p></div></div>';return}
+  claude.use('sample').then(s=>{sample=s;fxKey='';soft()});
+  const fail=e=>{$('#app').innerHTML='<div class="page"><p class="msg err">Erro no banco: '+esc(e.message||e.code)+'</p></div>'};
+  let got=new Set();const mark=k=>{got.add(k);if(got.size>=3&&!loaded){loaded=true;clearTimeout(to);fxKey='';render()}else if(loaded)soft()};
+  db.collection('subjects').onSnapshot(s=>{subjects=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));mark('s')},fail);
+  db.collection('items').onSnapshot(s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));mark('i')},fail);
+  db.collection('exercises').orderBy('created','desc').limit(80).onSnapshot(s=>{exs=s.docs.map(d=>({id:d.id,...d.data()}));mark('e')},fail);
+})();
+}
+</script>
+</body>
+</html>

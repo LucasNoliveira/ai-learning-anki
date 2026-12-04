@@ -1,0 +1,13 @@
+# Migrações de dados
+
+Registre aqui toda mudança na estrutura do banco: o que mudou, por quê e como os dados antigos foram convertidos. Sempre faça um backup em `backups/` antes.
+
+## 1.0.0 (2026-12-04): cronômetro de tempo ativo
+- Novo campo `exercises.elapsed` (segundos de tempo ativo) e `exercises.draft`.
+- `startedAt` deixou de ser usado. Exercícios antigos sem `elapsed` começam do zero.
+
+## 0.2.0 (2026-12-04): de tópicos de SQL para assuntos genéricos
+- Coleção `topics` substituída por `subjects` + `items`.
+- Os 9 tópicos viraram `items/sql--<id>` com `status: revisao`, mantendo as datas de revisão.
+- Criado o assunto `sql`, com roadmap de 31 itens.
+- Exercício aberto convertido: `topics` → `items`, `solucao_referencia` → `resposta_referencia`, com `mode: review`.

@@ -1,0 +1,34 @@
+# Changelog
+
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões em [SemVer](https://semver.org/lang/pt-BR/).
+
+## [Não lançado]
+
+## [1.0.0] - 2026-12-04
+
+Primeira versão versionada.
+
+### Adicionado
+- Telas separadas com navegação no topo: Hoje, Assuntos, página do assunto e Histórico.
+- Exercício em modo foco, em tela cheia, com botão "Sair" que salva o rascunho e pausa o cronômetro.
+- Cronômetro que conta só o tempo ativo, pausando quando você sai do exercício ou troca de aba.
+- Indicador "Exercício em andamento" no topo e cartão de retomada na tela Hoje.
+- Tela de resultado com nota por item, explicação do ajuste da nota e botões "Próxima revisão" e "Continuar aprendendo".
+- Menu ··· para ações secundárias dos itens (Já sei, Remover) e do assunto (Apagar).
+- Filtro por assunto no Histórico.
+
+## [0.2.0] - 2026-12-04
+
+### Adicionado
+- Assuntos genéricos: nome, objetivo e nível. A IA gera o roadmap em módulos, com pré-requisitos e combinações de itens.
+- Duas fases por item: aprendizado progressivo (domínio de 0 a 100%) e revisão espaçada.
+- Exercícios em qualquer formato (código, conceito, design de sistemas, cenários). O SQL é executado no navegador quando o exercício tem tabelas.
+- Análise de progresso por assunto feita pela IA.
+
+### Alterado
+- Os tópicos de SQL viraram itens do assunto "SQL" (migração 0.1 → 0.2 em `docs/migracoes.md`).
+
+## [0.1.0] - 2026-12-04
+
+### Adicionado
+- Primeira versão, só para SQL: tópicos com repetição espaçada (SM-2 simplificado), exercícios gerados e corrigidos pela IA, SQLite no navegador.

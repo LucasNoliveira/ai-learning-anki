@@ -1,0 +1,69 @@
+# Modelo de dados e regras
+
+Banco de documentos do artefato. Regras de acesso: leitura para nível `admin` ou acima, escrita só para o dono.
+
+## Coleções
+
+### `subjects/<id>`
+| Campo | Tipo | Notas |
+|---|---|---|
+| name | string | |
+| goal | string | objetivo descrito pelo usuário |
+| level | string | iniciante, básico, intermediário, avançado |
+| created | YYYY-MM-DD | |
+| analysis | objeto? | `{date, resumo, fortes[], fracos[], proximo_passo}` |
+
+### `items/<subjectId>--<slug>`
+| Campo | Tipo | Notas |
+|---|---|---|
+| subject | string | id do assunto |
+| module | string | agrupamento no roadmap |
+| name, description | string | |
+| kind | `base` \| `combo` | combo junta outros itens (`prereqs` = componentes) |
+| prereqs | string[] | ids de itens |
+| order | number | ordem no roadmap |
+| status | `novo` \| `aprendendo` \| `revisao` | |
+| mastery | 0–100 | domínio estimado na fase de aprendizado |
+| interval | dias | revisão |
+| ease | 1.3–3.2 | revisão, começa em 2.5 |
+| lapses | number | vezes que errou na revisão |
+| due | YYYY-MM-DD | próxima revisão |
+| lastReview, lastGrade, lastNote | | lastNote = ponto fraco apontado pela IA |
+| history | array (máx. 40) | `{date, grade, ai?, mode, secs, perceived, exercise}` |
+
+### `exercises/e<timestamp ms>`
+| Campo | Tipo | Notas |
+|---|---|---|
+| subject, mode | string | mode `learn` \| `review` |
+| items | string[] | |
+| titulo, enunciado | string | |
+| schema_sql | string | só em exercícios de SQL (SQLite); senão vazio |
+| resposta_referencia, criterios[] | | |
+| minutos_esperados | number | |
+| status | `pending` \| `submitted` \| `graded` \| `discarded` | só um aberto por vez |
+| source | `pagina` \| `chat` | |
+| elapsed | segundos | tempo ativo acumulado |
+| draft | string | rascunho salvo ao sair |
+| solution, perceived, secs | | perceived `facil` \| `ok` \| `dificil` |
+| notas, finalGrades, changes | objetos por item | |
+| correta, feedback, resposta_sugerida, gradedAt | | |
+
+### `meta/sobre`
+Resumo destas regras para o Claude seguir quando o pedido vem pelo chat.
+
+## Algoritmo
+
+**Aprendizado.** A dificuldade segue o domínio: abaixo de 30% o exercício é introdutório, de 30% a 70% intermediário, e acima de 70% desafiador. O item vira `revisao` (intervalo 1, facilidade 2.5, revisão amanhã) quando a IA marca `dominado` com nota ≥ 4.
+
+**Nota final da revisão** (a partir da nota da IA, `q`):
+- `q ≥ 4` e achou difícil: −1
+- `q ≥ 4`, levou mais que o dobro do tempo esperado e a nota ainda está ≥ 4: −1
+- `q = 4`, achou fácil e terminou dentro do tempo: vira 5
+- se `q ≥ 3`, a nota final nunca fica abaixo de 3
+
+**Agendamento** (nota final `g`):
+- `g < 3`: intervalo = 1, facilidade −0.2 (mínimo 1.3), lapses +1
+- `g = 3`: intervalo = ⌈intervalo × 1.2⌉
+- `g ≥ 4`: intervalo = max(intervalo + 1, ⌈max(intervalo, 1) × facilidade⌉)
+- `g = 5`: também facilidade +0.1 (máximo 3.2)
+- próxima revisão = hoje + intervalo
